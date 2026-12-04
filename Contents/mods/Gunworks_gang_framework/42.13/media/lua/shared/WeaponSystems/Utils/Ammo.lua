@@ -145,6 +145,18 @@ function Ammo.SetReloadPreferenceForFamily(playerObj, family, orderedTypes)
     end
 end
 
+function Ammo.ClearReloadPreferenceForFamily(playerObj, family)
+    if not playerObj or not family then return end
+
+    local prefs = playerObj:getModData().GunworksAmmoPref
+    if not prefs or not prefs[family] then return end
+    prefs[family] = nil
+
+    if isClient() then
+        playerObj:transmitModData()
+    end
+end
+
 function Ammo.GetOrderedBulletTypesForFamily(playerObj, family)
     local registryList = Ammo.GetBulletTypesForFamily(family)
     if not registryList then return nil end
