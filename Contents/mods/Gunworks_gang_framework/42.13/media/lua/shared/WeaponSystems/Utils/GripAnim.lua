@@ -25,7 +25,7 @@ GripAnim.FOREGRIP = "Foregrip"
 ---@field id       string
 ---@field fullType string | nil
 ---@field animId   string
----@field matches  fun(gun: HandWeapon): boolean | nil
+---@field matches? fun(gun: HandWeapon): boolean
 ---@field variants table<string, GunworksGripAnimHandler> | nil
 
 ---@type GunworksGripAnimHandler[]
@@ -179,7 +179,7 @@ end
 --- Public API: register a grip animation for a gun. Prefer Gunworks.RegisterWeapon.
 --- profile.variants maps a part grip animId to the animId this gun plays while that part is installed.
 ---@param fullType string | nil                                                                                                                 weapon fullType (nil only if profile.matches is set)
----@param profile  { animId: string, matches: fun(gun: HandWeapon): boolean | nil, id: string | nil, variants: table<string, string> | nil }
+---@param profile  { animId: string, matches?: fun(gun: HandWeapon): boolean, id?: string, variants?: table<string, string> }
 ---@return nil
 function GripAnim.RegisterWeapon(fullType, profile)
     if not profile or not profile.animId or profile.animId == "" then
