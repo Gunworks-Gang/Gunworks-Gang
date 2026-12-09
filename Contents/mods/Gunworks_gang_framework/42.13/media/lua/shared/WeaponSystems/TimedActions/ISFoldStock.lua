@@ -9,6 +9,7 @@ local Animations = require("WeaponSystems/Utils/Animations")
 ISFoldStock = ISBaseTimedAction:derive("ISFoldStock")
 
 function ISFoldStock:isValid()
+    if not FoldingStock.IsStockInstalled(self.weapon) then return false end
     if isClient() and self.weapon then
         return self.character:getInventory():containsID(self.weapon:getID())
     end

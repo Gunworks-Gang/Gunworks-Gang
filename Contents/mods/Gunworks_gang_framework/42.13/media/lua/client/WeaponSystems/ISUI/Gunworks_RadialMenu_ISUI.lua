@@ -37,6 +37,7 @@ end
 
 function CFoldStock:fillMenu(menu, weapon)
     if not FoldingStock.HasFoldableStock(weapon) then return end
+    if not FoldingStock.IsStockInstalled(weapon) then return end
     local isFolded = FoldingStock.IsStockFolded(weapon)
     local text = getText(isFolded and "IGUI_UnfoldStock" or "IGUI_FoldStock")
     local icon = isFolded and "media/ui/GunworksRadial_UnfoldStock.png" or "media/ui/GunworksRadial_FoldStock.png"
@@ -60,6 +61,7 @@ end
 
 function CDeployBipod:fillMenu(menu, weapon)
     if not FoldingBipod.HasFoldableBipod(weapon) then return end
+    if not FoldingBipod.IsBipodInstalled(weapon) then return end
     local isDeployed = FoldingBipod.IsBipodDeployed(weapon)
     local text = getText(isDeployed and "IGUI_FoldBipod" or "IGUI_DeployBipod")
     local icon = isDeployed and "media/ui/GunworksRadial_FoldBipod.png" or "media/ui/GunworksRadial_DeployBipod.png"
@@ -467,8 +469,8 @@ end
 -- Helper: does this weapon have any Gunworks feature?
 -------------------------------------------------
 local function hasGunworksFeature(weapon, playerObj)
-    if FoldingStock.HasFoldableStock(weapon) then return true end
-    if FoldingBipod.HasFoldableBipod(weapon) then return true end
+    if FoldingStock.HasFoldableStock(weapon) and FoldingStock.IsStockInstalled(weapon) then return true end
+    if FoldingBipod.HasFoldableBipod(weapon) and FoldingBipod.IsBipodInstalled(weapon) then return true end
     if Bayonet.HasIntegratedBayonet(weapon) then return true end
     if Bayonet.CanRemoveBayonet(weapon) then return true end
     if Underbarrel.CanToggleUnderbarrel(weapon) then return true end

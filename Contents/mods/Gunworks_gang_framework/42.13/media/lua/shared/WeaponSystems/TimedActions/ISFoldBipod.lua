@@ -9,6 +9,7 @@ local Animations = require("WeaponSystems/Utils/Animations")
 ISFoldBipod = ISBaseTimedAction:derive("ISFoldBipod")
 
 function ISFoldBipod:isValid()
+    if not FoldingBipod.IsBipodInstalled(self.weapon) then return false end
     if isClient() and self.weapon then
         return self.character:getInventory():containsID(self.weapon:getID())
     end

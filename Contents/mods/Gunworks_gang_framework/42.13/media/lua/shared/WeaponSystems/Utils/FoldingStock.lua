@@ -3,10 +3,13 @@ local StatsFactory = require("WeaponSystems/Utils/StatsFactory")
 local FoldingStock = {}
 
 -------------------------------------------------
--- Single source of truth: weaponType -> { modifiers, models?, attachments?, initialState? }
+-- weaponType -> { modifiers, models?, attachments?, initialState? }
 -- modifiers:    { folded = { ... }, deployed = { ... } }  (each key is optional)
 --              StatsFactory modifier functions applied in the matching state.
 -- initialState: "folded" (default) | "deployed"  — state on first use (no saved ModData)
+-- removable:    false (default) | true — the stock part can be taken off the weapon; the stock
+--              only folds/unfolds while its folded or deployed part sits in attachments.partType,
+--              and the installed part decides the state. Attachments mode only.
 --
 -- Visual mode (pick ONE):
 --   models:      { deployed = "SPRITE_NAME", folded = "SPRITE_NAME" }
@@ -34,7 +37,7 @@ end
 
 --- Register a weapon as having a foldable stock
 ---@param weaponType string e.g. "MyMod.MyAK"
----@param entry      table  { modifiers = { folded = { ... }?, deployed = { ... }? }, models = { ... }?, attachments = { ... }?, initialState = "folded"|"deployed"? }
+---@param entry      table  { modifiers = { folded = { ... }?, deployed = { ... }? }, models = { ... }?, attachments = { ... }?, initialState = "folded"|"deployed"?, removable = boolean? }
 function FoldingStock.RegisterWeapon(weaponType, entry)
     FoldingStock.WeaponsWithFoldableStock[weaponType] = entry
 end
@@ -56,8 +59,26 @@ function FoldingStock.HasFoldableStock(weapon)
     return FoldingStock.WeaponsWithFoldableStock[weapon:getFullType()] ~= nil
 end
 
+--- True when the weapon's folding stock is on the gun. Stocks not registered as
+--- removable are always installed.
+function FoldingStock.IsStockInstalled(weapon)
+    if not weapon then return false end
+    local entry = FoldingStock.WeaponsWithFoldableStock[weapon:getFullType()]
+    if not entry then return false end
+    if not entry.removable or not entry.attachments then return true end
+
+    local part = weapon:getWeaponPart(entry.attachments.partType)
+    if not part then return false end
+    local partType = part:getFullType()
+    return partType == entry.attachments.folded or partType == entry.attachments.deployed
+end
+
 function FoldingStock.IsStockFolded(weapon)
     if not weapon then return false end
+    local entry = FoldingStock.WeaponsWithFoldableStock[weapon:getFullType()]
+    if entry and entry.removable and entry.attachments and FoldingStock.IsStockInstalled(weapon) then
+        return weapon:getWeaponPart(entry.attachments.partType):getFullType() == entry.attachments.folded
+    end
     return weapon:getModData().StockFolded
 end
 
@@ -99,6 +120,7 @@ end
 function FoldingStock.ToggleFoldStock(weapon)
     if not weapon then return end
     if not FoldingStock.HasFoldableStock(weapon) then return end
+    if not FoldingStock.IsStockInstalled(weapon) then return end
 
     local newFolded = not FoldingStock.IsStockFolded(weapon)
     weapon:getModData().StockFolded = newFolded
@@ -109,6 +131,7 @@ end
 function FoldingStock.SetStockFolded(weapon, folded)
     if not weapon then return end
     if not FoldingStock.HasFoldableStock(weapon) then return end
+    if not FoldingStock.IsStockInstalled(weapon) then return end
 
     weapon:getModData().StockFolded = folded
     FoldingStock.SwapStockVisual(weapon, folded)
@@ -124,7 +147,11 @@ function FoldingStock.RestoreFoldedStockState(weapon)
         local entry = FoldingStock.WeaponsWithFoldableStock[weapon:getFullType()]
         local initial = entry and entry.initialState or "folded"
         md.StockFolded = (initial == "folded")
+    elseif not FoldingStock.IsStockInstalled(weapon) then
+        FoldingStock.FoldedStockAdjustStats(weapon)
+        return
     end
+    md.StockFolded = FoldingStock.IsStockFolded(weapon)
     FoldingStock.SwapStockVisual(weapon, md.StockFolded)
     FoldingStock.FoldedStockAdjustStats(weapon)
 end
@@ -135,6 +162,7 @@ end
 local function getModifiers(weapon)
     local entry = FoldingStock.WeaponsWithFoldableStock[weapon:getFullType()]
     if not entry or not entry.modifiers then return nil end
+    if not FoldingStock.IsStockInstalled(weapon) then return nil end
     local state = FoldingStock.IsStockFolded(weapon) and "folded" or "deployed"
     return entry.modifiers[state]
 end

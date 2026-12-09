@@ -7,6 +7,9 @@ local FoldingBipod = {}
 -- modifiers:    { folded = { ... }, deployed = { ... } }  (each key is optional)
 --              StatsFactory modifier functions applied in the matching state.
 -- initialState: "folded" (default) | "deployed"  — state on first use (no saved ModData)
+-- removable:    false (default) | true — the bipod part can be taken off the weapon; the bipod
+--              only folds/deploys while its folded or deployed part sits in attachments.partType,
+--              and the installed part decides the state. Attachments mode only.
 --
 -- Visual mode (pick ONE):
 --   models:      { folded = "SPRITE_NAME", deployed = "SPRITE_NAME" }
@@ -34,7 +37,7 @@ end
 
 --- Register a weapon as having a foldable bipod
 ---@param weaponType string e.g. "MyMod.MyLMG"
----@param entry      table  { modifiers = { folded = { ... }?, deployed = { ... }? }, models = { ... }?, attachments = { ... }?, initialState = "folded"|"deployed"? }
+---@param entry      table  { modifiers = { folded = { ... }?, deployed = { ... }? }, models = { ... }?, attachments = { ... }?, initialState = "folded"|"deployed"?, removable = boolean? }
 function FoldingBipod.RegisterWeapon(weaponType, entry)
     FoldingBipod.WeaponsWithFoldableBipod[weaponType] = entry
 end
@@ -56,8 +59,26 @@ function FoldingBipod.HasFoldableBipod(weapon)
     return FoldingBipod.WeaponsWithFoldableBipod[weapon:getFullType()] ~= nil
 end
 
+--- True when the weapon's folding bipod is on the gun. Bipods not registered as
+--- removable are always installed.
+function FoldingBipod.IsBipodInstalled(weapon)
+    if not weapon then return false end
+    local entry = FoldingBipod.WeaponsWithFoldableBipod[weapon:getFullType()]
+    if not entry then return false end
+    if not entry.removable or not entry.attachments then return true end
+
+    local part = weapon:getWeaponPart(entry.attachments.partType)
+    if not part then return false end
+    local partType = part:getFullType()
+    return partType == entry.attachments.folded or partType == entry.attachments.deployed
+end
+
 function FoldingBipod.IsBipodDeployed(weapon)
     if not weapon then return false end
+    local entry = FoldingBipod.WeaponsWithFoldableBipod[weapon:getFullType()]
+    if entry and entry.removable and entry.attachments and FoldingBipod.IsBipodInstalled(weapon) then
+        return weapon:getWeaponPart(entry.attachments.partType):getFullType() == entry.attachments.deployed
+    end
     return weapon:getModData().BipodDeployed
 end
 
@@ -99,6 +120,7 @@ end
 function FoldingBipod.ToggleDeployBipod(weapon)
     if not weapon then return end
     if not FoldingBipod.HasFoldableBipod(weapon) then return end
+    if not FoldingBipod.IsBipodInstalled(weapon) then return end
 
     local newDeployed = not FoldingBipod.IsBipodDeployed(weapon)
     weapon:getModData().BipodDeployed = newDeployed
@@ -109,6 +131,7 @@ end
 function FoldingBipod.SetBipodDeployed(weapon, deployed)
     if not weapon then return end
     if not FoldingBipod.HasFoldableBipod(weapon) then return end
+    if not FoldingBipod.IsBipodInstalled(weapon) then return end
 
     weapon:getModData().BipodDeployed = deployed
     FoldingBipod.SwapBipodVisual(weapon, deployed)
@@ -124,7 +147,11 @@ function FoldingBipod.RestoreDeployedBipodState(weapon)
         local entry = FoldingBipod.WeaponsWithFoldableBipod[weapon:getFullType()]
         local initial = entry and entry.initialState or "folded"
         md.BipodDeployed = (initial == "deployed")
+    elseif not FoldingBipod.IsBipodInstalled(weapon) then
+        FoldingBipod.DeployedBipodAdjustStats(weapon)
+        return
     end
+    md.BipodDeployed = FoldingBipod.IsBipodDeployed(weapon)
     FoldingBipod.SwapBipodVisual(weapon, md.BipodDeployed)
     FoldingBipod.DeployedBipodAdjustStats(weapon)
 end
@@ -135,6 +162,7 @@ end
 local function getModifiers(weapon)
     local entry = FoldingBipod.WeaponsWithFoldableBipod[weapon:getFullType()]
     if not entry or not entry.modifiers then return nil end
+    if not FoldingBipod.IsBipodInstalled(weapon) then return nil end
     local state = FoldingBipod.IsBipodDeployed(weapon) and "deployed" or "folded"
     return entry.modifiers[state]
 end

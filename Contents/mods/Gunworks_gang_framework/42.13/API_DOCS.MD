@@ -977,6 +977,7 @@ Fields:
 
 - `modifiers`: optional table of stat modifier arrays for the `folded` and `deployed` states. Each state is optional.
 - `initialState`: optional. Use `"folded"` or `"deployed"`. If not set, the default is `"folded"`.
+- `removable`: optional, default `false`. Set `true` when the bipod part can be taken off the weapon. The bipod can then only be folded or deployed while its `folded` or `deployed` part is in the `partType` slot, the installed part decides the state, and no `modifiers` apply while it is off. Works with `attachments` only.
 - `attachments`: use this if the bipod swaps attached parts.
 - `models`: use this if the bipod swaps weapon visuals instead.
 
@@ -1161,6 +1162,7 @@ Fields:
 
 - `modifiers`: optional table of stat modifier arrays for the `folded` and `deployed` states.
 - `initialState`: optional. Use `"folded"` or `"deployed"`. If not set, the default is `"folded"`.
+- `removable`: optional, default `false`. Set `true` when the stock part can be taken off the weapon. The stock can then only be folded or unfolded while its `folded` or `deployed` part is in the `partType` slot, the installed part decides the state, and no `modifiers` apply while it is off. Works with `attachments` only.
 - `attachments`: use this if the stock swaps attached parts.
 - `models`: use this if the stock swaps weapon visuals instead.
 

@@ -36,6 +36,7 @@ local function addFoldableStockOption(playerObj, item, context)
     if not instanceof(item, "HandWeapon") then return end
     if not item:isRanged() then return end
     if not FoldingStock.HasFoldableStock(item) then return end
+    if not FoldingStock.IsStockInstalled(item) then return end
 
     local isInInventory = item:getContainer() == playerObj:getInventory()
     local isFolded = FoldingStock.IsStockFolded(item)
@@ -75,6 +76,7 @@ local function addFoldableBipodOption(playerObj, item, context)
     if not instanceof(item, "HandWeapon") then return end
     if not item:isRanged() then return end
     if not FoldingBipod.HasFoldableBipod(item) then return end
+    if not FoldingBipod.IsBipodInstalled(item) then return end
 
     local isInInventory = item:getContainer() == playerObj:getInventory()
     local isDeployed = FoldingBipod.IsBipodDeployed(item)
