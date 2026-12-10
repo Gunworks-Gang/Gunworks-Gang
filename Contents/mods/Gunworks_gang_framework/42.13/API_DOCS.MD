@@ -977,8 +977,9 @@ Fields:
 
 - `modifiers`: optional table of stat modifier arrays for the `folded` and `deployed` states. Each state is optional.
 - `initialState`: optional. Use `"folded"` or `"deployed"`. If not set, the default is `"folded"`.
-- `removable`: optional, default `false`. Set `true` when the bipod part can be taken off the weapon. The bipod can then only be folded or deployed while its `folded` or `deployed` part is in the `partType` slot, the installed part decides the state, and no `modifiers` apply while it is off. Works with `attachments` only.
+- `removable`: optional, default `false`. Set `true` when the bipod part can be taken off the weapon. The bipod can then only be folded or deployed while one of its `folded` or `deployed` parts is in its `partType` slot, the installed part decides the state, and no `modifiers` apply while it is off. Works with `attachments` and `multipleAttachments`.
 - `attachments`: use this if the bipod swaps attached parts.
+- `multipleAttachments`: use this instead of `attachments` when the weapon takes more than one bipod.
 - `models`: use this if the bipod swaps weapon visuals instead.
 
 If you use `attachments`, the shape is:
@@ -997,6 +998,25 @@ Fields:
 - `folded`: full item type of the folded bipod attachment.
 - `deployed`: full item type of the deployed bipod attachment.
 
+If you use `multipleAttachments`, list one `attachments` set per compatible bipod:
+
+```lua
+multipleAttachments = {
+	{
+		partType = "Bipod",
+		folded = "MyMod.Bipod_Folded",
+		deployed = "MyMod.Bipod_Deployed",
+	},
+	{
+		partType = "Bipod",
+		folded = "MyMod.Harris_Bipod_Folded",
+		deployed = "MyMod.Harris_Bipod_Deployed",
+	},
+}
+```
+
+The bipod whose `folded` or `deployed` part is on the weapon folds and deploys within its own set. When none of them is on the weapon, the first set is used.
+
 If you use `models`, the shape is:
 
 ```lua
@@ -1006,7 +1026,7 @@ models = {
 }
 ```
 
-Use either `attachments` or `models`, not both.
+Use only one of `attachments`, `multipleAttachments` or `models`.
 
 Example:
 
@@ -1162,11 +1182,31 @@ Fields:
 
 - `modifiers`: optional table of stat modifier arrays for the `folded` and `deployed` states.
 - `initialState`: optional. Use `"folded"` or `"deployed"`. If not set, the default is `"folded"`.
-- `removable`: optional, default `false`. Set `true` when the stock part can be taken off the weapon. The stock can then only be folded or unfolded while its `folded` or `deployed` part is in the `partType` slot, the installed part decides the state, and no `modifiers` apply while it is off. Works with `attachments` only.
+- `removable`: optional, default `false`. Set `true` when the stock part can be taken off the weapon. The stock can then only be folded or unfolded while one of its `folded` or `deployed` parts is in its `partType` slot, the installed part decides the state, and no `modifiers` apply while it is off. Works with `attachments` and `multipleAttachments`.
 - `attachments`: use this if the stock swaps attached parts.
+- `multipleAttachments`: use this instead of `attachments` when the weapon takes more than one stock.
 - `models`: use this if the stock swaps weapon visuals instead.
 
-Use either `attachments` or `models`, not both.
+Use only one of `attachments`, `multipleAttachments` or `models`.
+
+If you use `multipleAttachments`, list one `attachments` set per compatible stock:
+
+```lua
+multipleAttachments = {
+	{
+		partType = "Stock",
+		folded = "MyMod.M4_Stock_Folded",
+		deployed = "MyMod.M4_Stock_Deployed",
+	},
+	{
+		partType = "Stock",
+		folded = "MyMod.CAR15_Stock_Folded",
+		deployed = "MyMod.CAR15_Stock_Deployed",
+	},
+}
+```
+
+The stock whose `folded` or `deployed` part is on the weapon folds and unfolds within its own set. When none of them is on the weapon, the first set is used.
 
 Example:
 

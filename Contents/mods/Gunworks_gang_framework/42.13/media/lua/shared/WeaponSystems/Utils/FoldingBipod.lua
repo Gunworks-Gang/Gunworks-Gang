@@ -8,12 +8,15 @@ local FoldingBipod = {}
 --              StatsFactory modifier functions applied in the matching state.
 -- initialState: "folded" (default) | "deployed"  — state on first use (no saved ModData)
 -- removable:    false (default) | true — the bipod part can be taken off the weapon; the bipod
---              only folds/deploys while its folded or deployed part sits in attachments.partType,
---              and the installed part decides the state. Attachments mode only.
+--              only folds/deploys while one of its folded or deployed parts sits in its partType,
+--              and the installed part decides the state. Attachments modes only.
 --
 -- Visual mode (pick ONE):
---   models:      { folded = "SPRITE_NAME", deployed = "SPRITE_NAME" }
---   attachments: { partType = "bipod", folded = "MyMod.BipodFolded", deployed = "MyMod.BipodDeployed" }
+--   models:              { folded = "SPRITE_NAME", deployed = "SPRITE_NAME" }
+--   attachments:         { partType = "bipod", folded = "MyMod.BipodFolded", deployed = "MyMod.BipodDeployed" }
+--   multipleAttachments: { { partType, folded, deployed }, { partType, folded, deployed }, ... }
+--                        every compatible bipod; the installed one folds/deploys within its own
+--                        set, the first set is the default when none is installed.
 -------------------------------------------------
 FoldingBipod.WeaponsWithFoldableBipod = {}
 
@@ -37,8 +40,11 @@ end
 
 --- Register a weapon as having a foldable bipod
 ---@param weaponType string e.g. "MyMod.MyLMG"
----@param entry      table  { modifiers = { folded = { ... }?, deployed = { ... }? }, models = { ... }?, attachments = { ... }?, initialState = "folded"|"deployed"?, removable = boolean? }
+---@param entry      table  { modifiers = { folded = { ... }?, deployed = { ... }? }, models = { ... }?, attachments = { ... }?, multipleAttachments = { { ... }, ... }?, initialState = "folded"|"deployed"?, removable = boolean? }
 function FoldingBipod.RegisterWeapon(weaponType, entry)
+    local sets = entry.multipleAttachments
+    if sets and sets.partType then sets = { sets } end
+    entry.attachmentSets = sets or (entry.attachments and { entry.attachments }) or nil
     FoldingBipod.WeaponsWithFoldableBipod[weaponType] = entry
 end
 
@@ -59,25 +65,40 @@ function FoldingBipod.HasFoldableBipod(weapon)
     return FoldingBipod.WeaponsWithFoldableBipod[weapon:getFullType()] ~= nil
 end
 
+--- The attachments set whose folded or deployed part is on the weapon, or nil.
+function FoldingBipod.GetInstalledBipodAttachments(weapon)
+    if not weapon then return nil end
+    local entry = FoldingBipod.WeaponsWithFoldableBipod[weapon:getFullType()]
+    if not entry or not entry.attachmentSets then return nil end
+
+    for _, att in ipairs(entry.attachmentSets) do
+        local part = weapon:getWeaponPart(att.partType)
+        if part then
+            local partType = part:getFullType()
+            if partType == att.folded or partType == att.deployed then return att end
+        end
+    end
+    return nil
+end
+
 --- True when the weapon's folding bipod is on the gun. Bipods not registered as
 --- removable are always installed.
 function FoldingBipod.IsBipodInstalled(weapon)
     if not weapon then return false end
     local entry = FoldingBipod.WeaponsWithFoldableBipod[weapon:getFullType()]
     if not entry then return false end
-    if not entry.removable or not entry.attachments then return true end
-
-    local part = weapon:getWeaponPart(entry.attachments.partType)
-    if not part then return false end
-    local partType = part:getFullType()
-    return partType == entry.attachments.folded or partType == entry.attachments.deployed
+    if not entry.removable or not entry.attachmentSets then return true end
+    return FoldingBipod.GetInstalledBipodAttachments(weapon) ~= nil
 end
 
 function FoldingBipod.IsBipodDeployed(weapon)
     if not weapon then return false end
     local entry = FoldingBipod.WeaponsWithFoldableBipod[weapon:getFullType()]
-    if entry and entry.removable and entry.attachments and FoldingBipod.IsBipodInstalled(weapon) then
-        return weapon:getWeaponPart(entry.attachments.partType):getFullType() == entry.attachments.deployed
+    if entry and entry.removable then
+        local att = FoldingBipod.GetInstalledBipodAttachments(weapon)
+        if att then
+            return weapon:getWeaponPart(att.partType):getFullType() == att.deployed
+        end
     end
     return weapon:getModData().BipodDeployed
 end
@@ -107,8 +128,8 @@ function FoldingBipod.SwapBipodVisual(weapon, deployed)
     local entry = FoldingBipod.WeaponsWithFoldableBipod[weapon:getFullType()]
     if not entry then return end
 
-    if entry.attachments then
-        local att = entry.attachments
+    if entry.attachmentSets then
+        local att = FoldingBipod.GetInstalledBipodAttachments(weapon) or entry.attachmentSets[1]
         local itemType = deployed and att.deployed or att.folded
         FoldingBipod.SwapBipodAttachment(weapon, att.partType, itemType)
     elseif entry.models then

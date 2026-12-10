@@ -8,12 +8,15 @@ local FoldingStock = {}
 --              StatsFactory modifier functions applied in the matching state.
 -- initialState: "folded" (default) | "deployed"  — state on first use (no saved ModData)
 -- removable:    false (default) | true — the stock part can be taken off the weapon; the stock
---              only folds/unfolds while its folded or deployed part sits in attachments.partType,
---              and the installed part decides the state. Attachments mode only.
+--              only folds/unfolds while one of its folded or deployed parts sits in its partType,
+--              and the installed part decides the state. Attachments modes only.
 --
 -- Visual mode (pick ONE):
---   models:      { deployed = "SPRITE_NAME", folded = "SPRITE_NAME" }
---   attachments: { partType = "stock", deployed = "MyMod.StockOpen", folded = "MyMod.StockClosed" }
+--   models:              { deployed = "SPRITE_NAME", folded = "SPRITE_NAME" }
+--   attachments:         { partType = "stock", deployed = "MyMod.StockOpen", folded = "MyMod.StockClosed" }
+--   multipleAttachments: { { partType, folded, deployed }, { partType, folded, deployed }, ... }
+--                        every compatible stock; the installed one folds/unfolds within its own
+--                        set, the first set is the default when none is installed.
 -------------------------------------------------
 FoldingStock.WeaponsWithFoldableStock = {}
 
@@ -37,8 +40,11 @@ end
 
 --- Register a weapon as having a foldable stock
 ---@param weaponType string e.g. "MyMod.MyAK"
----@param entry      table  { modifiers = { folded = { ... }?, deployed = { ... }? }, models = { ... }?, attachments = { ... }?, initialState = "folded"|"deployed"?, removable = boolean? }
+---@param entry      table  { modifiers = { folded = { ... }?, deployed = { ... }? }, models = { ... }?, attachments = { ... }?, multipleAttachments = { { ... }, ... }?, initialState = "folded"|"deployed"?, removable = boolean? }
 function FoldingStock.RegisterWeapon(weaponType, entry)
+    local sets = entry.multipleAttachments
+    if sets and sets.partType then sets = { sets } end
+    entry.attachmentSets = sets or (entry.attachments and { entry.attachments }) or nil
     FoldingStock.WeaponsWithFoldableStock[weaponType] = entry
 end
 
@@ -59,25 +65,40 @@ function FoldingStock.HasFoldableStock(weapon)
     return FoldingStock.WeaponsWithFoldableStock[weapon:getFullType()] ~= nil
 end
 
+--- The attachments set whose folded or deployed part is on the weapon, or nil.
+function FoldingStock.GetInstalledStockAttachments(weapon)
+    if not weapon then return nil end
+    local entry = FoldingStock.WeaponsWithFoldableStock[weapon:getFullType()]
+    if not entry or not entry.attachmentSets then return nil end
+
+    for _, att in ipairs(entry.attachmentSets) do
+        local part = weapon:getWeaponPart(att.partType)
+        if part then
+            local partType = part:getFullType()
+            if partType == att.folded or partType == att.deployed then return att end
+        end
+    end
+    return nil
+end
+
 --- True when the weapon's folding stock is on the gun. Stocks not registered as
 --- removable are always installed.
 function FoldingStock.IsStockInstalled(weapon)
     if not weapon then return false end
     local entry = FoldingStock.WeaponsWithFoldableStock[weapon:getFullType()]
     if not entry then return false end
-    if not entry.removable or not entry.attachments then return true end
-
-    local part = weapon:getWeaponPart(entry.attachments.partType)
-    if not part then return false end
-    local partType = part:getFullType()
-    return partType == entry.attachments.folded or partType == entry.attachments.deployed
+    if not entry.removable or not entry.attachmentSets then return true end
+    return FoldingStock.GetInstalledStockAttachments(weapon) ~= nil
 end
 
 function FoldingStock.IsStockFolded(weapon)
     if not weapon then return false end
     local entry = FoldingStock.WeaponsWithFoldableStock[weapon:getFullType()]
-    if entry and entry.removable and entry.attachments and FoldingStock.IsStockInstalled(weapon) then
-        return weapon:getWeaponPart(entry.attachments.partType):getFullType() == entry.attachments.folded
+    if entry and entry.removable then
+        local att = FoldingStock.GetInstalledStockAttachments(weapon)
+        if att then
+            return weapon:getWeaponPart(att.partType):getFullType() == att.folded
+        end
     end
     return weapon:getModData().StockFolded
 end
@@ -107,8 +128,8 @@ function FoldingStock.SwapStockVisual(weapon, folded)
     local entry = FoldingStock.WeaponsWithFoldableStock[weapon:getFullType()]
     if not entry then return end
 
-    if entry.attachments then
-        local att = entry.attachments
+    if entry.attachmentSets then
+        local att = FoldingStock.GetInstalledStockAttachments(weapon) or entry.attachmentSets[1]
         local itemType = folded and att.folded or att.deployed
         FoldingStock.SwapStockAttachment(weapon, att.partType, itemType)
     elseif entry.models then
