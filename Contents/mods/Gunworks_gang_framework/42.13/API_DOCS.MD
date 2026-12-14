@@ -2632,6 +2632,41 @@ Put the permanent part in the weapon's `UnderbarrelIntegrated` slot (via the scr
 Underbarrel.Register({ attachment = "MyMod.M203_IntegratedPart", weapon = "MyMod.M203_Weapon" })
 ```
 
+### Per-weapon rules
+
+`Register` ties one attachment to one underbarrel weapon for every host. When the same part
+has to swap each host to its own weapon (an M203 handguard that fits the whole AR-15 family,
+with a separate M203 weapon per rifle, each showing that rifle's model), register a rule per
+host weapon instead:
+
+```lua
+Underbarrel.RegisterWeaponRule("MyMod.AR15", {
+    attachments = {                        -- any of these installed enables the swap
+        "MyMod.AR15_Handguard_CAR15_M203",
+        "MyMod.AR15_Handguard_M16A2_M203",
+    },
+    weapon      = "MyMod.M203_AR15",       -- underbarrel weapon for this host
+    model       = "self",                  -- "host" (default) | "self"
+})
+
+Underbarrel.RegisterWeaponRule("MyMod.M4A1", {
+    attachments = { "MyMod.AR15_Handguard_CAR15_M203" },
+    weapon      = "MyMod.M203_M4A1",
+    model       = "self",
+})
+```
+
+- The first argument is the host weapon's full item type. The rule applies only to that
+  weapon.
+- `attachments`: the part full types that enable the swap on this host. Any `PartType` works,
+  so a handguard with a built-in launcher counts.
+- `weapon` and `model` work as in `Register`. With `model = "self"`, the underbarrel weapon
+  shows its own `WeaponSprite` and its own `ModelWeaponPart` list, and the host's parts are
+  cloned onto it. The underbarrel weapon script needs a `ModelWeaponPart` line for every host
+  part that should stay visible, keyed on the part's own item type, the swap part included.
+- A weapon rule wins over a `Register` entry for the same part. Calling `RegisterWeaponRule`
+  again for the same host adds to that host's rules.
+
 ### Preserving state outside modData
 
 Almost everything a subsystem needs is already in the weapon's modData and is carried across

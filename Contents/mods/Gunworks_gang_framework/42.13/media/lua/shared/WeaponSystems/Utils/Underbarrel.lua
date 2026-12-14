@@ -4,6 +4,7 @@ local Ammo                         = require("WeaponSystems/Utils/Ammo")
 local Underbarrel                  = {}
 
 Underbarrel.UnderbarrelAttachments = {}
+Underbarrel.WeaponRules            = {}
 Underbarrel.StatePreservers        = {}
 
 Underbarrel.MODE_SOURCE_ATTACHMENT = "attachment"
@@ -52,6 +53,35 @@ function Underbarrel.Register(config)
     }
 end
 
+--- Register the underbarrel weapon one specific host weapon swaps to. The host swaps when
+--- any of the listed parts is installed, whatever its PartType. A weapon rule wins over an
+--- attachment registered with Register, so one part can swap each host to its own weapon.
+--- Calling it again for the same host adds to its rules.
+--- hostType = string                     host weapon fullType
+--- config   = {
+---   attachments = { string, ... }       part fullTypes that enable the swap on this host
+---   weapon      = string                underbarrel weapon fullType
+---   model       = "host" | "self"       same meaning as in Register
+--- }
+function Underbarrel.RegisterWeaponRule(hostType, config)
+    if type(hostType) ~= "string" or type(config) ~= "table" then return end
+    if type(config.attachments) ~= "table" or not config.weapon then return end
+
+    local model = config.model
+    if model ~= Underbarrel.MODEL_SELF then model = Underbarrel.MODEL_HOST end
+
+    local rules = Underbarrel.WeaponRules[hostType] or {}
+    for i = 1, #config.attachments do
+        local attachment = config.attachments[i]
+        rules[attachment] = {
+            attachment = attachment,
+            type       = config.weapon,
+            model      = model,
+        }
+    end
+    Underbarrel.WeaponRules[hostType] = rules
+end
+
 --- Backwards-compatible shim for the old RegisterUnderbarrelAttachment(attachment, weapon).
 function Underbarrel.RegisterUnderbarrelAttachment(attachmentType, underbarrelType)
     Underbarrel.Register({ attachment = attachmentType, weapon = underbarrelType, model = Underbarrel.MODEL_HOST })
@@ -90,27 +120,30 @@ local function IsRangedWeapon(weapon)
     return weapon ~= nil and instanceof(weapon, "HandWeapon") and weapon:isRanged()
 end
 
-local function GetAttachmentPart(weapon)
+--- The registration a part enables on this host: the host's weapon rule first, then the
+--- attachment-wide registration.
+local function GetPartEntry(weapon, part)
+    local fullType = part:getFullType()
+    local rules = Underbarrel.WeaponRules[weapon:getFullType()]
+    if rules and rules[fullType] then return rules[fullType] end
+    return Underbarrel.UnderbarrelAttachments[fullType]
+end
+
+local function GetAttachmentEntry(weapon)
     if not weapon then return nil end
 
     local part = weapon:getWeaponPart("Underbarrel") or weapon:getWeaponPart("UnderbarrelIntegrated")
-    if part and Underbarrel.UnderbarrelAttachments[part:getFullType()] then return part end
+    local entry = part and GetPartEntry(weapon, part)
+    if entry then return entry end
 
     local parts = weapon:getAllWeaponParts()
     if not parts then return nil end
     for i = 0, parts:size() - 1 do
         local candidate = parts:get(i)
-        if candidate and Underbarrel.UnderbarrelAttachments[candidate:getFullType()] then
-            return candidate
-        end
+        entry = candidate and GetPartEntry(weapon, candidate)
+        if entry then return entry end
     end
     return nil
-end
-
-local function GetAttachmentEntry(weapon)
-    local part = GetAttachmentPart(weapon)
-    if not part then return nil end
-    return Underbarrel.UnderbarrelAttachments[part:getFullType()]
 end
 
 --- Resolve a bullet itemKey (e.g. "SWMG.556x45_Bullet") to its AmmoType enum via the
@@ -693,7 +726,7 @@ function Underbarrel.HandleAttachmentRemoval(weapon, removedPart, player)
         return
     end
 
-    local entry = Underbarrel.UnderbarrelAttachments[removedPart:getFullType()]
+    local entry = GetPartEntry(weapon, removedPart)
     if not entry then return end
 
     local selfSnapshot = modData[KEY_SELF_SNAPSHOT]
