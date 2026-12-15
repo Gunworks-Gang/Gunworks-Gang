@@ -164,13 +164,17 @@ function FoldingBipod.RestoreDeployedBipodState(weapon)
     if not FoldingBipod.HasFoldableBipod(weapon) then return end
 
     local md = weapon:getModData()
-    if md.BipodDeployed == nil then
-        local entry = FoldingBipod.WeaponsWithFoldableBipod[weapon:getFullType()]
-        local initial = entry and entry.initialState or "folded"
-        md.BipodDeployed = (initial == "deployed")
-    elseif not FoldingBipod.IsBipodInstalled(weapon) then
-        FoldingBipod.DeployedBipodAdjustStats(weapon)
-        return
+    local entry = FoldingBipod.WeaponsWithFoldableBipod[weapon:getFullType()]
+    local firstUse = md.BipodDeployed == nil
+    if firstUse then
+        md.BipodDeployed = ((entry.initialState or "folded") == "deployed")
+    end
+    if not FoldingBipod.IsBipodInstalled(weapon) then
+        local slotFree = weapon:getWeaponPart(entry.attachmentSets[1].partType) == nil
+        if not (firstUse and slotFree) then
+            FoldingBipod.DeployedBipodAdjustStats(weapon)
+            return
+        end
     end
     md.BipodDeployed = FoldingBipod.IsBipodDeployed(weapon)
     FoldingBipod.SwapBipodVisual(weapon, md.BipodDeployed)

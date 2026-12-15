@@ -164,13 +164,17 @@ function FoldingStock.RestoreFoldedStockState(weapon)
     if not FoldingStock.HasFoldableStock(weapon) then return end
 
     local md = weapon:getModData()
-    if md.StockFolded == nil then
-        local entry = FoldingStock.WeaponsWithFoldableStock[weapon:getFullType()]
-        local initial = entry and entry.initialState or "folded"
-        md.StockFolded = (initial == "folded")
-    elseif not FoldingStock.IsStockInstalled(weapon) then
-        FoldingStock.FoldedStockAdjustStats(weapon)
-        return
+    local entry = FoldingStock.WeaponsWithFoldableStock[weapon:getFullType()]
+    local firstUse = md.StockFolded == nil
+    if firstUse then
+        md.StockFolded = ((entry.initialState or "folded") == "folded")
+    end
+    if not FoldingStock.IsStockInstalled(weapon) then
+        local slotFree = weapon:getWeaponPart(entry.attachmentSets[1].partType) == nil
+        if not (firstUse and slotFree) then
+            FoldingStock.FoldedStockAdjustStats(weapon)
+            return
+        end
     end
     md.StockFolded = FoldingStock.IsStockFolded(weapon)
     FoldingStock.SwapStockVisual(weapon, md.StockFolded)
