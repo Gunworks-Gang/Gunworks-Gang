@@ -57,8 +57,8 @@ function Gunworks_AttachAndDetach.requiredTools(character, weapon, weaponPart)
         return true
     end
 
-    for _, toolCheck in ipairs(toolChecks) do
-        if not toolCheck(character) then
+    for i = 1, #toolChecks do
+        if not toolChecks[i](character) then
             return false
         end
     end
