@@ -38,6 +38,8 @@ end
 --- string: one required parent
 --- string[]: any-of parents (default behavior for arrays)
 --- table: { all = { ... }, any = { ... } } for explicit mixed rules
+--- A parent entry can also be a weapon fullType: on that weapon the entry counts as installed,
+--- e.g. { "MarzGuns.Picatinny_Rail_Down", "MarzGuns.M4A4" } lets an M4A4 (built-in rails) take the child bare.
 function RequiredAttachment.RegisterRequired(childType, parentTypes)
     if not childType or not parentTypes then return end
 
@@ -200,9 +202,11 @@ function RequiredAttachment.HasAllRequiredParents(weapon, childType)
 
     if not requiredAll and not requiredAny then return true end -- No requirements = can install
 
+    local weaponType = weapon:getFullType()
+
     if requiredAll then
         for parentType, _ in pairs(requiredAll) do
-            if not RequiredAttachment.IsPartInstalledOnWeapon(weapon, parentType) then
+            if parentType ~= weaponType and not RequiredAttachment.IsPartInstalledOnWeapon(weapon, parentType) then
                 return false
             end
         end
@@ -211,7 +215,7 @@ function RequiredAttachment.HasAllRequiredParents(weapon, childType)
     if requiredAny then
         local hasAnyParent = false
         for parentType, _ in pairs(requiredAny) do
-            if RequiredAttachment.IsPartInstalledOnWeapon(weapon, parentType) then
+            if parentType == weaponType or RequiredAttachment.IsPartInstalledOnWeapon(weapon, parentType) then
                 hasAnyParent = true
                 break
             end
@@ -316,13 +320,29 @@ function RequiredAttachment.CanInstallChild(weapon, childType)
     return RequiredAttachment.HasAllRequiredParents(weapon, childType)
 end
 
---- Check if a parent can be removed (no children installed)
+--- Check if a parent can be removed (no installed child still needs it).
+--- A child whose any-of list names this weapon keeps its requirement without the parent.
 --- @param weapon HandWeapon
 --- @param parentType string
 --- @return boolean
 function RequiredAttachment.CanRemoveParent(weapon, parentType)
     if not weapon or not parentType then return true end
-    return not RequiredAttachment.HasInstalledChildren(weapon, parentType)
+
+    local children = RequiredAttachment.GetInstalledChildren(weapon, parentType)
+    if not children then return true end
+
+    local weaponType = weapon:getFullType()
+    for _, childData in ipairs(children) do
+        local allParents = RequiredAttachment.Dependencies[childData.fullType]
+        local anyParents = RequiredAttachment.AnyDependencies[childData.fullType]
+        local neededByAll = allParents ~= nil and allParents[parentType] == true
+        local anyMetByWeapon = anyParents ~= nil and anyParents[weaponType] == true
+        if neededByAll or not anyMetByWeapon then
+            return false
+        end
+    end
+
+    return true
 end
 
 -------------------------------------------------
