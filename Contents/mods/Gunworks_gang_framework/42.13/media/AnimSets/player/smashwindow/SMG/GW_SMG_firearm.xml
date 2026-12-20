@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<animNode>
+	<m_Name>GW_SMG_firearm</m_Name>
+	<m_ConditionPriority>1</m_ConditionPriority>
+	<m_AnimName>Marz_SMG_AttackRifleButt02_Hit</m_AnimName>
+	<m_Looped>false</m_Looped>
+	<m_BlendTime>0.20</m_BlendTime>
+	<m_SpeedScale>0.80</m_SpeedScale>
+	<m_Events x_name="a7c04f3f-04b2-48a5-8a68-6c04ca404638">
+		<m_EventName>AttackCollisionCheck</m_EventName>
+		<m_TimePc>0.35</m_TimePc>
+		<m_ParameterValue />
+	</m_Events>
+	<m_Conditions x_name="9ac23bf8-3afd-47fc-9eb1-dd8b652cbe7c">
+		<m_Name>Weapon</m_Name>
+		<m_Type>STRING</m_Type>
+		<m_Value>firearm</m_Value>
+	</m_Conditions>
+	<m_Conditions>
+		<m_Name>GunworksGripAnim</m_Name>
+		<m_Type>STRING</m_Type>
+		<m_Value>SMG</m_Value>
+	</m_Conditions>
+</animNode>

@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<animNode>
+	<m_Name>GW_Foregrip_inTreesRifle</m_Name>
+	<m_ConditionPriority>1</m_ConditionPriority>
+	<m_AnimName>Marz_Foregrip_WalkTrees_Rifle</m_AnimName>
+	<m_BlendTime>0.20</m_BlendTime>
+	<m_SpeedScale>WalkSpeedTrees</m_SpeedScale>
+	<m_Conditions x_name="8b93b339-9574-40ae-b746-5c0074963f42">
+		<m_Name>intrees</m_Name>
+		<m_Type>BOOL</m_Type>
+		<m_Value>true</m_Value>
+	</m_Conditions>
+	<m_Conditions x_name="cfd08e3e-407f-44ee-b73e-e4039721739a">
+		<m_Name>isTurningAround</m_Name>
+		<m_Type>BOOL</m_Type>
+		<m_Value>false</m_Value>
+	</m_Conditions>
+	<m_Conditions x_name="895e801e-cef8-4a06-907b-7f1a27202c10">
+		<m_Name>Weapon</m_Name>
+		<m_Type>STRING</m_Type>
+		<m_Value>firearm</m_Value>
+	</m_Conditions>
+	<m_Conditions>
+		<m_Name>GunworksGripAnim</m_Name>
+		<m_Type>STRING</m_Type>
+		<m_Value>Foregrip</m_Value>
+	</m_Conditions>
+	<m_Events x_name="72864700-66ca-445c-9d33-11dd03281fe0">
+		<m_EventName>Footstep</m_EventName>
+		<m_TimePc>0.2</m_TimePc>
+		<m_ParameterValue>walk</m_ParameterValue>
+	</m_Events>
+	<m_Events x_name="25ce5dcc-b5bb-432a-af5b-f384dd4441ce">
+		<m_EventName>Footstep</m_EventName>
+		<m_TimePc>0.6</m_TimePc>
+		<m_ParameterValue>walk</m_ParameterValue>
+	</m_Events>
+	<m_Events x_name="3a557da6-6e24-4155-8771-f92d0fe280e0">
+		<m_EventName>DamageWhileInTrees</m_EventName>
+		<m_TimePc>0.5</m_TimePc>
+		<m_ParameterValue />
+	</m_Events>
+</animNode>

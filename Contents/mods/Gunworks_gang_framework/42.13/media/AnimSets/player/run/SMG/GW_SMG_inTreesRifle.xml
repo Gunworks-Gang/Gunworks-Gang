@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<animNode>
+	<m_Name>GW_SMG_inTreesRifle</m_Name>
+	<m_ConditionPriority>1</m_ConditionPriority>
+	<m_AnimName>Marz_SMG_RunTrees_Rifle</m_AnimName>
+	<m_BlendTime>0.20</m_BlendTime>
+	<m_SpeedScale>WalkSpeedTrees</m_SpeedScale>
+	<m_Conditions x_name="922937eb-bc62-4de4-a635-f6aad93795c7">
+		<m_Name>intrees</m_Name>
+		<m_Type>BOOL</m_Type>
+		<m_Value>true</m_Value>
+	</m_Conditions>
+	<m_Conditions x_name="a0134502-d1bf-41c5-9465-726ea1250ed7">
+		<m_Name>isTurningAround</m_Name>
+		<m_Type>BOOL</m_Type>
+		<m_Value>false</m_Value>
+	</m_Conditions>
+	<m_Conditions x_name="11346fa4-6745-4cfd-91ac-0aed4952b956">
+		<m_Name>Weapon</m_Name>
+		<m_Type>STRING</m_Type>
+		<m_Value>firearm</m_Value>
+	</m_Conditions>
+	<m_Conditions>
+		<m_Name>GunworksGripAnim</m_Name>
+		<m_Type>STRING</m_Type>
+		<m_Value>SMG</m_Value>
+	</m_Conditions>
+	<m_Events x_name="c6a1ae52-4be2-4915-8fa5-6753cae72cc8">
+		<m_EventName>Footstep</m_EventName>
+		<m_TimePc>0.2</m_TimePc>
+		<m_ParameterValue>run</m_ParameterValue>
+	</m_Events>
+	<m_Events x_name="14b0530f-e907-49ca-a2ef-03215b3bc4e0">
+		<m_EventName>Footstep</m_EventName>
+		<m_TimePc>0.65</m_TimePc>
+		<m_ParameterValue>run</m_ParameterValue>
+	</m_Events>
+	<m_Events x_name="545e8f5b-835c-4ba0-b19f-7f924ecf8b8e">
+		<m_EventName>DamageWhileInTrees</m_EventName>
+		<m_TimePc>0.5</m_TimePc>
+		<m_ParameterValue />
+	</m_Events>
+</animNode>
