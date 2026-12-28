@@ -8,9 +8,9 @@ local DynamicAttachment = {}
 -------------------------------------------------
 DynamicAttachment.AttachmentPairs = {}
 
---- Register an attachment pair (bidirectional swap).
----@param attachmentA string e.g. "MWA.BIPOD"
----@param attachmentB string e.g. "MWA.BIPOD_RETRACTED"
+--- Parts that swap with each other, such as an open and a folded bipod.
+---@param attachmentA string
+---@param attachmentB string
 function DynamicAttachment.RegisterPair(attachmentA, attachmentB)
     DynamicAttachment.AttachmentPairs[attachmentA] = attachmentB
     DynamicAttachment.AttachmentPairs[attachmentB] = attachmentA
@@ -19,9 +19,6 @@ end
 -------------------------------------------------
 -- Query helpers
 -------------------------------------------------
-
---- Returns the partner attachment type if any installed attachment is a registered pair member, or nil.
---- Also returns the partType slot so we know where to swap.
 ---@param weapon HandWeapon
 ---@return string | nil partnerType, string | nil partType, WeaponPart | nil currentPart
 function DynamicAttachment.GetSwappableAttachment(weapon)
@@ -41,7 +38,6 @@ function DynamicAttachment.GetSwappableAttachment(weapon)
     return nil
 end
 
---- Check whether the weapon has any swappable attachment pair installed.
 ---@param weapon HandWeapon
 ---@return boolean
 function DynamicAttachment.HasSwappableAttachment(weapon)
@@ -53,11 +49,6 @@ function DynamicAttachment.DeployedBipodAdjustStats(weapon)
     StatsFactory.ReapplyAllModifiers(weapon)
 end
 
--------------------------------------------------
--- Core swap
--------------------------------------------------
-
---- Swap the currently installed paired attachment with its partner.
 ---@param weapon HandWeapon
 function DynamicAttachment.SwapAttachment(weapon)
     if not weapon then return end

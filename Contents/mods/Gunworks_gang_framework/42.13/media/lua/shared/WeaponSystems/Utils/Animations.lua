@@ -6,10 +6,10 @@ local Animations = {}
 Animations.WeaponsWithAnimatedParts = {}
 
 -------------------------------------------------
--- Cycle timing (how long the action stays racked open before it auto-closes)
+-- Cycle timing
 -------------------------------------------------
 local TICKS_PER_SECOND = 60
-Animations.DEFAULT_CYCLE_TICKS = 10  -- default: 10/60 seconds
+Animations.DEFAULT_CYCLE_TICKS = 10
 
 local function GetCycleSeconds(fullType)
     local entry = Animations.WeaponsWithAnimatedParts[fullType]
@@ -17,22 +17,20 @@ local function GetCycleSeconds(fullType)
     return ticks / TICKS_PER_SECOND
 end
 
---- Register a single weapon with animated moving parts.
----@param fullType string fullType e.g. "Base.M16A3"
----@param entry    table  { SingleAttachment = { open = "Part.Open", locked = "Part.Locked" } }
----                     OR { MultipleAttachment = { Slide = { open = "Part.Open", locked = "Part.Locked" } } }
----                     OR { MultipleAttachmentsVariant = { Slide = { partType = "Slide", variants = { ["Part.A"] = { open = "Part.OpenA", locked = "Part.LockedA" }, ["Part.B"] = { open = "Part.OpenB", locked = "Part.LockedB" } } } } }
----                     OR { Models     = { open = "Sprite_Open", locked = "Sprite_Locked" } }
----                        `open` / `locked` may each be a function(weapon) -> sprite string,
----                        for weapons whose sprite is resolved dynamically (e.g. from installed parts).
----                     Optional: `cycleTicks` (number of ticks at 60 ticks/second) controls how long the action stays racked open before auto-closing. Defaults to Animations.DEFAULT_CYCLE_TICKS (10, i.e. 10/60 seconds).
----                     Optional: `force` bypasses the checks and trigger the animation on firing (perfect for revolver type weapons)
----                     Optional: `reload` = a table shaped like the entry (SingleAttachment / MultipleAttachment / ...) used by
----                        the reload, rack and unload events instead of the entry. Firing keeps the entry's own parts, so a
----                        revolver can spin its cylinder when it fires and swing it out when it reloads. Without `reload`,
----                        every event uses the entry.
----                     Optional: `reload.open` / `reload.close` = complete visual entries for the matching split-rack
----                        phase. Without a phase override, racks use the normal `reload` entry.
+--- The entry has one of these:
+---
+---   SingleAttachment = { open = "Part.Open", locked = "Part.Locked" }
+---   MultipleAttachment = { Slide = { open = "Part.Open", locked = "Part.Locked" }, ... }
+---   MultipleAttachmentsVariant = { Slide = { partType = "Slide", variants = { ["Part.A"] = { open, locked }, ... } } }
+---   Models = { open = "Sprite_Open", locked = "Sprite_Locked" }, or functions(weapon)
+---
+--- And optionally:
+---
+---   cycleTicks   how long it stays open after a shot, 60 per second
+---   force        always plays when firing, for revolvers
+---   reload       another entry for reloads, which can have its own open and close entries
+---@param fullType string
+---@param entry    table
 function Animations.RegisterWeaponWithAnimatedParts(fullType, entry)
     Animations.WeaponsWithAnimatedParts[fullType] = entry
 end
@@ -151,9 +149,10 @@ function Animations.CallAnimationFunction(weapon, open, route, rackPhase)
     end
 end
 
----@param keepBoltState boolean | nil true leaves gunworksBoltOpen unchanged (firing-cycle flicks, which canShoot must not see as an open bolt)
----@param route         string | nil  see CallAnimationFunction
----@param rackPhase     string | nil  see CallAnimationFunction
+--- keepBoltState leaves the bolt flag as it is, so the gun can still fire.
+---@param keepBoltState boolean | nil
+---@param route         string | nil
+---@param rackPhase     string | nil
 function Animations.CallAnimate(player, weapon, open, keepBoltState, route, rackPhase)
     firingRefresh = true
     Animations.CallAnimationFunction(weapon, open, route, rackPhase)
@@ -236,9 +235,11 @@ end
 -------------------------------------------------
 Animations.WeaponsWithCustomStates = {}
 
---- Register a single weapon with custom states.
----@param fullType    string fullType e.g. "Base.M60"
----@param paramsTable table  { threshold = 1, part = "MWA.Bullet_1", slot = "Animated1" }
+--- Parts shown from a number of rounds up:
+---
+---   { { threshold = 1, part = "MWA.Bullet_1", slot = "Animated1" }, ... }
+---@param fullType    string
+---@param paramsTable table
 function Animations.RegisterWeaponsWithCustomStates(fullType, paramsTable)
     Animations.WeaponsWithCustomStates[fullType] = paramsTable
 end

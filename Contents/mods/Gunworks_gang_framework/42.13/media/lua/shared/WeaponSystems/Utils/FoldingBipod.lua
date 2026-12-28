@@ -2,48 +2,33 @@ local StatsFactory = require("WeaponSystems/Utils/StatsFactory")
 
 local FoldingBipod = {}
 
--------------------------------------------------
--- Single source of truth: weaponType -> { modifiers, models?, attachments?, initialState? }
--- modifiers:    { folded = { ... }, deployed = { ... } }  (each key is optional)
---              StatsFactory modifier functions applied in the matching state.
--- initialState: "folded" (default) | "deployed"  — state on first use (no saved ModData)
--- removable:    false (default) | true — the bipod part can be taken off the weapon; the bipod
---              only folds/deploys while one of its folded or deployed parts sits in its partType,
---              and the installed part decides the state. Attachments modes only.
---
--- Visual mode (pick ONE):
---   models:              { folded = "SPRITE_NAME", deployed = "SPRITE_NAME" }
---   attachments:         { partType = "bipod", folded = "MyMod.BipodFolded", deployed = "MyMod.BipodDeployed" }
---   multipleAttachments: { { partType, folded, deployed }, { partType, folded, deployed }, ... }
---                        every compatible bipod; the installed one folds/deploys within its own
---                        set, the first set is the default when none is installed.
--------------------------------------------------
 FoldingBipod.WeaponsWithFoldableBipod = {}
 
--------------------------------------------------
--- Restore Stats: set of stat names bipod modifiers may modify.
--- Content mods populate this via FoldingBipod.RegisterRestoreStats.
--------------------------------------------------
 FoldingBipod.RestoreStats = {}
 
---- Declare which stats bipod profiles may modify.
----@param statNames string[] e.g. { "RecoilDelay", "SwingTime", ... }
+--- Every stat that a bipod can change has to be here, to restore its base value.
+---@param statNames string[]
 function FoldingBipod.RegisterRestoreStats(statNames)
     for _, name in ipairs(statNames) do
         FoldingBipod.RestoreStats[name] = true
     end
 end
 
--------------------------------------------------
--- Registration API for modders
--------------------------------------------------
-
---- Register a weapon as having a foldable bipod
----@param weaponType string e.g. "MyMod.MyLMG"
----@param entry      table  { modifiers = { folded = { ... }?, deployed = { ... }? }, models = { ... }?, attachments = { ... }?, multipleAttachments = { { ... }, ... }?, initialState = "folded"|"deployed"?, removable = boolean? }
+--- The entry has one of the last three:
+---
+---   modifiers           = { folded, deployed }, lists of StatsFactory modifiers
+---   initialState        = "folded" (default) or "deployed"
+---   removable           = true if it can be taken off (not with models)
+---   models              = { folded, deployed }
+---   attachments         = { partType, folded, deployed }
+---   multipleAttachments = a list of attachments, the first one is the default
+---@param weaponType string
+---@param entry      table
 function FoldingBipod.RegisterWeapon(weaponType, entry)
     local sets = entry.multipleAttachments
-    if sets and sets.partType then sets = { sets } end
+    if sets and sets.partType then
+        sets = { sets }
+    end
     entry.attachmentSets = sets or (entry.attachments and { entry.attachments }) or nil
     FoldingBipod.WeaponsWithFoldableBipod[weaponType] = entry
 end
@@ -56,16 +41,12 @@ function FoldingBipod.RegisterMultipleWeapons(entriesTable)
     end
 end
 
--------------------------------------------------
--- Core functions
--------------------------------------------------
-
 function FoldingBipod.HasFoldableBipod(weapon)
     if not weapon then return false end
     return FoldingBipod.WeaponsWithFoldableBipod[weapon:getFullType()] ~= nil
 end
 
---- The attachments set whose folded or deployed part is on the weapon, or nil.
+--- The attachments with a part on the weapon, or nil.
 function FoldingBipod.GetInstalledBipodAttachments(weapon)
     if not weapon then return nil end
     local entry = FoldingBipod.WeaponsWithFoldableBipod[weapon:getFullType()]
@@ -81,8 +62,7 @@ function FoldingBipod.GetInstalledBipodAttachments(weapon)
     return nil
 end
 
---- True when the weapon's folding bipod is on the gun. Bipods not registered as
---- removable are always installed.
+--- Always true if it is not removable.
 function FoldingBipod.IsBipodInstalled(weapon)
     if not weapon then return false end
     local entry = FoldingBipod.WeaponsWithFoldableBipod[weapon:getFullType()]

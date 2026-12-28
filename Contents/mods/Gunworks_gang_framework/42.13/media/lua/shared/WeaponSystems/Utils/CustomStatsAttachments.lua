@@ -4,35 +4,28 @@ local CustomStatsAttachments = {}
 
 -------------------------------------------------
 -- Registry: partFullType -> { modifiers = { ... } }
--- Each entry maps an attachment item to an array of
--- StatsFactory modifier functions applied while that
--- attachment is physically present on the weapon.
 -------------------------------------------------
 CustomStatsAttachments.RegisteredParts = {}
 
 -------------------------------------------------
 -- Restore Stats: union of all stat names that registered
--- attachment modifiers may touch.  Content mods populate
--- this via CustomStatsAttachments.RegisterRestoreStats.
 -------------------------------------------------
 CustomStatsAttachments.RestoreStats = {}
 
 -------------------------------------------------
 -- Registration API
 -------------------------------------------------
-
---- Declare which stats custom-attachment modifiers may modify.
---- Call once from your content mod before any RegisterPart calls.
----@param statNames string[] e.g. { "SoundRadius", "SoundVolume" }
+--- Every stat that a part can change has to be here, to restore its base value.
+---@param statNames string[]
 function CustomStatsAttachments.RegisterRestoreStats(statNames)
     for _, name in ipairs(statNames) do
         CustomStatsAttachments.RestoreStats[name] = true
     end
 end
 
---- Register an attachment that carries custom stat modifiers.
----@param partFullType string e.g. "MWA.Suppressor_556"
----@param modifiers    table  array of StatsFactory modifier fns
+--- StatsFactory modifiers used while the part is installed.
+---@param partFullType string
+---@param modifiers    table
 function CustomStatsAttachments.RegisterPart(partFullType, modifiers)
     CustomStatsAttachments.RegisteredParts[partFullType] = { modifiers = modifiers }
 end
@@ -48,8 +41,7 @@ end
 -------------------------------------------------
 -- Modifier layer callback
 -------------------------------------------------
-
---- Does this weapon currently have any registered part attached?
+--- True if the weapon has any registered part.
 local function hasRegisteredPartAttached(weapon)
     local parts = weapon:getAllWeaponParts()
     if not parts then return false end
@@ -63,8 +55,7 @@ local function hasRegisteredPartAttached(weapon)
     return false
 end
 
---- Collect modifiers from every currently-attached registered part.
---- Returns nil when no registered parts are present (layer inactive).
+--- Nil without registered parts.
 local function getModifiers(weapon)
     local parts = weapon:getAllWeaponParts()
     if not parts then return nil end

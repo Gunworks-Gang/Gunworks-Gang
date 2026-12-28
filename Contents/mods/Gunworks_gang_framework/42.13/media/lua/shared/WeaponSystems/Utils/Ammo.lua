@@ -4,33 +4,26 @@ local Ammo = {}
 
 -------------------------------------------------
 -- Table 1: Item -> Ammo Family
--- Maps any weapon, magazine, OR weapon-part type to its ammo family. A part
--- entry lets a caliber-conversion kit / swap barrel override its host weapon's
--- family while installed - see Ammo.GetFamilyForItem.
 -------------------------------------------------
 Ammo.ItemAmmoFamily = {}
 
 -------------------------------------------------
 -- Table 2: Ammo Families
--- Each family defines its bullet types with enum and optional profile
 -------------------------------------------------
 Ammo.AmmoFamilies = {}
 
 -------------------------------------------------
 -- Ammo Stats: each profile is an array of modifier functions
--- Use StatsFactory.Adjust / StatsFactory.Set / StatsFactory.Multiply or raw function(weapon, base)
 -------------------------------------------------
 Ammo.AmmoStats = {}
 
 -------------------------------------------------
 -- Restore Stats: set of stat names ammo profiles may modify.
--- Content mods populate this via Ammo.RegisterRestoreStats.
 -------------------------------------------------
 Ammo.RestoreStats = {}
 
---- Declare which stats ammo profiles may modify.
---- These stats will be restored to base before reapplying modifiers.
----@param statNames string[] e.g. { "MaxDamage", "MinDamage", ... }
+--- Every stat that an ammo profile can change has to be here, to restore its base value.
+---@param statNames string[]
 function Ammo.RegisterRestoreStats(statNames)
     for _, name in ipairs(statNames) do
         Ammo.RestoreStats[name] = true
@@ -38,7 +31,7 @@ function Ammo.RegisterRestoreStats(statNames)
 end
 
 -------------------------------------------------
--- Helper functions (query AmmoFamilies directly)
+-- Helper functions
 -------------------------------------------------
 
 function Ammo.FindBulletEntry(bulletType)
@@ -73,12 +66,8 @@ local function checkIfMagazine(part)
     return false
 end
 
---- Resolve the ammo family for an item. For a weapon, an installed part that is
---- registered with its own family (a caliber-conversion kit, a swap barrel)
---- overrides the weapon's own family, so the part dictates what the weapon
---- chambers. The first registered part found on the weapon wins. Magazines have
---- no parts and resolve straight from ItemAmmoFamily.
----@param item InventoryItem weapon or magazine
+--- The family of an installed part wins. Magazine parts are skipped for now, needs a better fix.
+---@param item InventoryItem
 ---@return string | nil
 function Ammo.GetFamilyForItem(item)
     if not item then return nil end
@@ -102,11 +91,6 @@ end
 
 -------------------------------------------------
 -- Reload ammo preference (per-player, per-family)
---
--- Players can reorder how the automatic reload (R) picks between the bullet
--- types in a family. The order is stored in the player's modData so it
--- persists and survives relog; in MP it is a client-side ordering hint only
--- and never mutates the shared Ammo.AmmoFamilies registry. <- important to keep this independent
 -------------------------------------------------
 
 function Ammo.GetReloadPreferenceForFamily(playerObj, family)
@@ -391,8 +375,7 @@ function Ammo.SplitAmmoListOnEject(gun)
 end
 
 -------------------------------------------------
--- MP helper: sync an item's AmmoList from server
--- to the owning client via an explicit command.
+-- sync an item's AmmoList from server
 -------------------------------------------------
 function Ammo.SyncAmmoListToClient(character, item)
     if not isServer() then return end

@@ -11,17 +11,8 @@ Bayonet.PendingWeaponRestorations = {}
 Bayonet.PendingHotbarRestorations = {}
 Bayonet.PendingAttackContexts = {}
 
--------------------------------------------------
--- Integrated Bayonet Registry
--- weaponFullType -> spearFullType (melee substitute)
--------------------------------------------------
 Bayonet.IntegratedBayonets = {}
 
--------------------------------------------------
--- Exclusives: bayonetAttachmentFullType -> { otherFullType = true, ... }
--- If any registered exclusive is already installed on the weapon,
--- that bayonet attachment cannot be mounted.
--------------------------------------------------
 Bayonet.Exclusives = {}
 
 local function IsAuthoritativeConditionContext()
@@ -143,17 +134,9 @@ local function ApplyBayonetWeaponWear(character, tempWeapon)
     return context.needsWeaponSync
 end
 
--------------------------------------------------
--- Registration API
--------------------------------------------------
-
---- Register one or more weapons that can accept a bayonet.
----@param bayonetType string|string[]  the bayonet attachment fullType e.g. "MWA.M9_BAYONET" or { "MWA.M9_BAYONET", "MWA.M5_BAYONET" }
----@param weaponTypes string|table     fullType, or a list of fullTypes. A list entry may itself
----                                    be { "Weapon.FullType", modular = true } to mark that
----                                    weapon as part-gated: attaching the bayonet then respects
----                                    RequiredAttachment (e.g. it needs a barrel installed).
----                                    Legacy weapons (bare strings) are never part-gated.
+--- A weapon can be { "Weapon.FullType", modular = true } to follow the RequiredAttachment rules.
+---@param bayonetType string | string[]
+---@param weaponTypes string | table
 function Bayonet.RegisterMountableWeapon(bayonetType, weaponTypes)
     if not bayonetType or not weaponTypes then return end
 
@@ -166,7 +149,6 @@ function Bayonet.RegisterMountableWeapon(bayonetType, weaponTypes)
         return
     end
 
-    -- Entry-table form: { "Weapon.FullType", modular = true }
     if type(weaponTypes) == "table" and type(weaponTypes[1]) == "string" and weaponTypes[2] == nil then
         local weaponType = weaponTypes[1]
         Bayonet.BayonetMountableWeapons[weaponType] = Bayonet.BayonetMountableWeapons[weaponType] or {}
@@ -192,18 +174,17 @@ function Bayonet.RegisterMountableWeapon(bayonetType, weaponTypes)
     Bayonet.BayonetMountableWeapons[weaponTypes][bayonetType] = true
 end
 
---- Register a knife item, its bayonet attachment, and the spear substitute used during melee.
----@param knifeType string    fullType of the knife item e.g. "MWA.M9_BAYONET_KNIFE"
----@param bayonetType string  fullType of the bayonet attachment e.g. "MWA.M9_BAYONET"
----@param spearType string    fullType of the spear substitute item e.g. "MWA.M9_BAYONET_SPEAR"
+--- spearType is the weapon used for the attack.
+---@param knifeType   string
+---@param bayonetType string
+---@param spearType   string
 function Bayonet.RegisterBayonetKnife(knifeType, bayonetType, spearType)
     Bayonet.BayonetKnives[knifeType] = { bayonetType = bayonetType, spearType = spearType }
 end
 
---- Register one or more weapon parts as exclusive with a bayonet attachment.
---- If one of the exclusive parts is installed, the bayonet cannot be mounted.
----@param bayonetType string|string[]  e.g. "MWA.M9_BAYONET" or { "MWA.M9_BAYONET", "MWA.M5_BAYONET" }
----@param itemB string|string[]        e.g. "Base.Scope" or { "Base.Scope", "Base.Sling" }
+--- The bayonet cannot be mounted together with these parts.
+---@param bayonetType string | string[]
+---@param itemB       string | string[]
 function Bayonet.SetExclusives(bayonetType, itemB)
     if not bayonetType or not itemB then return end
 
@@ -225,25 +206,26 @@ function Bayonet.SetExclusives(bayonetType, itemB)
         return
     end
 
-    if not Bayonet.Exclusives[bayonetType] then Bayonet.Exclusives[bayonetType] = {} end
+    if not Bayonet.Exclusives[bayonetType] then
+        Bayonet.Exclusives[bayonetType] = {}
+    end
 
-    if not Bayonet.Exclusives[itemB] then Bayonet.Exclusives[itemB] = {} end
+    if not Bayonet.Exclusives[itemB] then
+        Bayonet.Exclusives[itemB] = {}
+    end
     Bayonet.Exclusives[bayonetType][itemB] = true
     Bayonet.Exclusives[itemB][bayonetType] = true
 end
 
---- Register a weapon with an integrated (non-removable) bayonet.
---- @param weaponType string|string[]  fullType or table of fullTypes e.g. "MWA.SKS"
---- @param entry table|string          entry table or plain spearType string (legacy).
----   entry = {
----     weaponRef    = string,                 -- fullType of the melee substitute spear
----     initialState = "folded"|"deployed"?,  -- default: "folded"
----     -- Visual mode (pick ONE):
----     attachments  = { partType = string?, deployed = string, folded = string }?,
----     models       = { deployed = string, folded = string }?,
----   }
+--- The entry has attachments or models:
+---
+---   weaponRef    = the spear used for the attack
+---   initialState = "folded" (default) or "deployed"
+---   attachments  = { partType, deployed, folded }
+---   models       = { deployed, folded }
+---@param weaponType string | string[]
+---@param entry      table | string
 function Bayonet.RegisterIntegratedBayonet(weaponType, entry)
-    -- normalize legacy plain-string form
     if type(entry) == "string" then
         entry = { weaponRef = entry }
     end
@@ -259,10 +241,8 @@ end
 -------------------------------------------------
 -- Bayonet Attachment/Removal Utilities
 -------------------------------------------------
-
---- Returns the first weapon part that is registered as a bayonet attachment, or nil.
---- @param weapon HandWeapon
---- @return WeaponPart|nil
+---@param weapon HandWeapon
+---@return WeaponPart | nil
 function Bayonet.GetAttachedBayonetPart(weapon)
     if not weapon then return nil end
     local allParts = weapon:getAllWeaponParts()
@@ -276,8 +256,7 @@ function Bayonet.GetAttachedBayonetPart(weapon)
     return nil
 end
 
---- Check if a bayonet attachment is blocked by an exclusive already installed on the weapon.
----@param weapon HandWeapon
+---@param weapon      HandWeapon
 ---@param bayonetType string
 ---@return boolean
 function Bayonet.IsBlockedByExclusive(weapon, bayonetType)
@@ -388,7 +367,6 @@ function Bayonet.RemoveBayonet(weapon, player)
 
     return true, returnedKnife
 end
-
 -------------------------------------------------
 -- Bayonet Attack (Melee with spear substitute)
 -------------------------------------------------
@@ -429,7 +407,6 @@ function Bayonet.RestoreWeaponAfterBayonet(character, weapon)
 end
 
 function Bayonet.BayonetAttack(character, chargeDelta, weapon, callback)
-    -- Resolve spear type from integrated registry or attachable part
     local spearType
     local isIntegrated = false
     local bayonetConditionSource
@@ -490,7 +467,7 @@ function Bayonet.BayonetAttack(character, chargeDelta, weapon, callback)
         Bayonet.PendingHotbarRestorations[character] = {
             slotIndex = itemSlot,
             slotDef = slotDef,
-            attachment = attachment
+            attachment = attachment,
         }
     end
 
@@ -522,28 +499,24 @@ end
 -------------------------------------------------
 -- Integrated Bayonet Helpers
 -------------------------------------------------
-
---- Check if a weapon has an integrated bayonet registered.
---- @param weapon HandWeapon
---- @return boolean
+---@param weapon HandWeapon
+---@return boolean
 function Bayonet.HasIntegratedBayonet(weapon)
     if not weapon then return false end
     return Bayonet.IntegratedBayonets[weapon:getFullType()] ~= nil
 end
 
---- Check if the bayonet (integrated or attachable) is currently deployed.
---- @param weapon HandWeapon
---- @return boolean
+---@param weapon HandWeapon
+---@return boolean
 function Bayonet.IsBayonetDeployed(weapon)
     if not weapon then return false end
     return weapon:getModData().GW_BayonetDeployed == true
 end
 
---- @deprecated Use Bayonet.IsBayonetDeployed instead.
+---@deprecated Use Bayonet.IsBayonetDeployed.
 Bayonet.IsIntegratedBayonetDeployed = Bayonet.IsBayonetDeployed
 
---- Swap the integrated bayonet visual to match the current deployed/folded state.
---- @param weapon HandWeapon
+---@param weapon HandWeapon
 function Bayonet.SwapIntegratedBayonetVisual(weapon)
     if not weapon then return end
     local entry = Bayonet.IntegratedBayonets[weapon:getFullType()]
@@ -573,8 +546,7 @@ function Bayonet.SwapIntegratedBayonetVisual(weapon)
     end
 end
 
---- Toggle the integrated bayonet between deployed and folded.
---- @param weapon HandWeapon
+---@param weapon HandWeapon
 function Bayonet.ToggleIntegratedBayonet(weapon)
     if not weapon then return end
     if not Bayonet.HasIntegratedBayonet(weapon) then return end
@@ -582,9 +554,7 @@ function Bayonet.ToggleIntegratedBayonet(weapon)
     Bayonet.SwapIntegratedBayonetVisual(weapon)
 end
 
---- Restore the integrated bayonet visual state on load/equip.
---- If no state has been saved yet, defaults to the entry's initialState (or "folded").
---- @param weapon HandWeapon
+---@param weapon HandWeapon
 function Bayonet.RestoreIntegratedBayonetState(weapon)
     if not weapon then return end
     if not Bayonet.HasIntegratedBayonet(weapon) then return end
@@ -597,19 +567,19 @@ function Bayonet.RestoreIntegratedBayonetState(weapon)
     Bayonet.SwapIntegratedBayonetVisual(weapon)
 end
 
-Events.OnWeaponHitTree.Add(function(character, weapon)
+Events.OnWeaponHitTree.Add(function (character, weapon)
     ApplyBayonetWeaponWear(character, weapon)
 end)
 
-Events.OnWeaponHitCharacter.Add(function(character, target, weapon)
+Events.OnWeaponHitCharacter.Add(function (character, target, weapon)
     ApplyBayonetWeaponWear(character, weapon)
 end)
 
-Events.OnHitZombie.Add(function(zombie, character, bodyPart, weapon)
+Events.OnHitZombie.Add(function (zombie, character, bodyPart, weapon)
     ApplyBayonetWeaponWear(character, weapon)
 end)
 
-Events.OnPlayerUpdate.Add(function(playerObj)
+Events.OnPlayerUpdate.Add(function (playerObj)
     if not playerObj then return end
 
     local primaryHand = playerObj:getPrimaryHandItem()

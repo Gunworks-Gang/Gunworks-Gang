@@ -2,17 +2,7 @@ local StatsFactory = require("WeaponSystems/Utils/StatsFactory")
 
 local ConditionalModel = {}
 
--------------------------------------------------
--- Registry: weaponFullType -> {
---   rules   = { { parts = { <slot> = <match>, ... }, model = "Module.Model" }, ... }
---   default = "Module.Model" | nil   model used when no rule matched
--- }
--------------------------------------------------
 ConditionalModel.Registry = {}
-
--------------------------------------------------
--- Match helpers
--------------------------------------------------
 
 local function slotMatches(want, installedType)
     if type(want) == "string" then
@@ -27,7 +17,7 @@ local function slotMatches(want, installedType)
 end
 
 ---@param weapon HandWeapon
----@param parts  table      { <slot> = <match>, ... }
+---@param parts  table
 ---@return boolean
 local function ruleMatches(weapon, parts)
     if type(parts) ~= "table" then return false end
@@ -55,7 +45,7 @@ function ConditionalModel.Register(weaponType, config)
     ConditionalModel.Registry[weaponType] = { rules = config.rules or {}, default = config.default }
 end
 
---- Register several weapons at once. entries = { [weaponType] = config, ... }
+--- { [weaponType] = config, ... }
 function ConditionalModel.RegisterMultiple(entries)
     if type(entries) ~= "table" then return end
     for weaponType, config in pairs(entries) do
@@ -67,14 +57,8 @@ function ConditionalModel.IsRegistered(weaponType)
     return weaponType ~= nil and ConditionalModel.Registry[weaponType] ~= nil
 end
 
--------------------------------------------------
--- Query
--------------------------------------------------
-
---- Work out which model a weapon should display from its installed parts.
 ---@param weapon HandWeapon
----@return string | nil model (WeaponSprite) name, or nil when the weapon is not
----                      registered, or no rule matched and no default is set
+---@return string | nil
 function ConditionalModel.ResolveModel(weapon)
     if not weapon then return nil end
 
@@ -91,12 +75,9 @@ function ConditionalModel.ResolveModel(weapon)
     return entry.default
 end
 
---- Set the weapon's model straight away to whatever its parts resolve to.
---- Safe to call any time; a no-op for an unregistered weapon or when nothing
---- resolves. Prefer letting the StatsFactory layer below do this - call it only
---- from code paths that do not run ReapplyAllModifiers.
+--- Only needed where ReapplyAllModifiers does not run.
 ---@param weapon HandWeapon
----@return boolean true when a model was applied
+---@return boolean
 function ConditionalModel.Apply(weapon)
     local model = ConditionalModel.ResolveModel(weapon)
     if not model then return false end
@@ -108,10 +89,8 @@ function ConditionalModel.Apply(weapon)
 end
 
 -------------------------------------------------
--- StatsFactory layer
--- Runs on every ReapplyAllModifiers (equip, part attach/detach, load, upgrade).
+-- Runs on every ReapplyAllModifiers
 -- Registered after CustomStatsAttachments so a resolved combo model overrides
--- the per-part WeaponSprite that layer may set.
 -------------------------------------------------
 local function getModifiers(weapon)
     local model = ConditionalModel.ResolveModel(weapon)
