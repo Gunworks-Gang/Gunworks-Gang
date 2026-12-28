@@ -1,19 +1,19 @@
 require "ISUI/ISFirearmRadialMenu"
 
-local FoldingStock      = require("WeaponSystems/Utils/FoldingStock")
-local FoldingBipod      = require("WeaponSystems/Utils/FoldingBipod")
-local Bayonet           = require("WeaponSystems/Utils/Bayonet")
+local FoldingStock = require("WeaponSystems/Utils/FoldingStock")
+local FoldingBipod = require("WeaponSystems/Utils/FoldingBipod")
+local Bayonet = require("WeaponSystems/Utils/Bayonet")
 local DynamicAttachment = require("WeaponSystems/Utils/DynamicAttachment")
-local Underbarrel       = require("WeaponSystems/Utils/Underbarrel")
-local Magazine          = require("WeaponSystems/Utils/Magazine")
-local Ammo              = require("WeaponSystems/Utils/Ammo")
-local RateOfFireUI      = require("WeaponSystems/ISUI/RateOfFire_ISUI")
+local Underbarrel = require("WeaponSystems/Utils/Underbarrel")
+local Magazine = require("WeaponSystems/Utils/Magazine")
+local Ammo = require("WeaponSystems/Utils/Ammo")
+local RateOfFireUI = require("WeaponSystems/ISUI/RateOfFire_ISUI")
 
 -------------------------------------------------
 -- BaseCommand  (mirrors ISFirearmRadialMenu pattern)
 -- frm = ISFirearmRadialMenu instance
 -------------------------------------------------
-local BaseCommand       = ISBaseObject:derive("BaseCommand")
+local BaseCommand = ISBaseObject:derive("BaseCommand")
 
 function BaseCommand:new(frm)
     local o = ISBaseObject.new(self)
@@ -124,7 +124,6 @@ end
 -------------------------------------------------
 -- CAttachBayonet
 -- Picks the first compatible knife in inventory.
--- For multiple knife types the context menu remains the fallback.
 -------------------------------------------------
 local CAttachBayonet = BaseCommand:derive("CAttachBayonet")
 
@@ -211,8 +210,6 @@ end
 -------------------------------------------------
 -- Magazine sub-radial helpers
 -------------------------------------------------
-
--- Returns {magType, item (fullest)} for each profile mag type the player has.
 local function getAvailableMagazineTypes(playerObj, gun)
     local typeList = Magazine.GetMagazineTypesForGun(gun)
     if not typeList then return {} end
@@ -236,7 +233,6 @@ local function getAvailableMagazineTypes(playerObj, gun)
     return results
 end
 
--- Returns {bulletType, name, count} for each ammo type the player can load into magItem.
 local function getAvailableAmmoTypesForMag(playerObj, magItem)
     local family = Ammo.GetFamilyForItem(magItem)
     if not family then return {} end
@@ -257,7 +253,6 @@ local function getAvailableAmmoTypesForMag(playerObj, magItem)
     return results
 end
 
--- Centre and show the shared radial for playerNum.
 local function displaySubRadial(playerNum)
     local menu = getPlayerRadialMenu(playerNum)
     local cx = getPlayerScreenLeft(playerNum) + getPlayerScreenWidth(playerNum) / 2
@@ -267,7 +262,6 @@ local function displaySubRadial(playerNum)
     menu:addToUIManager()
 end
 
--- Called when player picks an ammo type from the third radial.
 local function onAmmoTypeSelected(character, weapon, magItem, bulletType)
     ISInventoryPaneContextMenu.transferIfNeeded(character, magItem)
     local freeSpace = magItem:getMaxAmmo() - magItem:getCurrentAmmoCount()
@@ -280,11 +274,9 @@ local function onAmmoTypeSelected(character, weapon, magItem, bulletType)
     ISTimedActionQueue.add(ISInsertMagazine:new(character, weapon, magItem))
 end
 
--- Called when player picks a magazine type from the second radial.
 local function onMagazineTypeSelected(character, weapon, magItem, playerNum)
     local ammoTypes = getAvailableAmmoTypesForMag(character, magItem)
     if #ammoTypes > 1 then
-        -- Open ammo-type sub-radial.
         local menu = getPlayerRadialMenu(playerNum)
         menu:clear()
         for _, entry in ipairs(ammoTypes) do
@@ -293,7 +285,6 @@ local function onMagazineTypeSelected(character, weapon, magItem, playerNum)
         end
         displaySubRadial(playerNum)
     else
-        -- Direct insert: load the one available ammo type (if any), then insert.
         ISInventoryPaneContextMenu.transferIfNeeded(character, magItem)
         if #ammoTypes == 1 then
             local at = ammoTypes[1]
@@ -309,8 +300,6 @@ end
 -------------------------------------------------
 -- CInsertMagazineProfile
 -- Shown when the weapon has a Gunworks magazine
--- profile with multiple types.  Drives the
--- magazine → ammo selection sub-radials.
 -------------------------------------------------
 local CInsertMagazineProfile = BaseCommand:derive("CInsertMagazineProfile")
 
@@ -335,7 +324,6 @@ function CInsertMagazineProfile:invoke()
     if #available == 0 then return end
     local playerNum = self.character:getPlayerNum()
     if #available == 1 then
-        -- Skip sub-radial, go straight to mag selection logic.
         onMagazineTypeSelected(self.character, weapon, available[1].item, playerNum)
         return
     end
@@ -343,10 +331,9 @@ function CInsertMagazineProfile:invoke()
     menu:clear()
     for _, entry in ipairs(available) do
         local script = ScriptManager.instance:getItem(entry.magType)
-        local name   = script and script:getDisplayName() or entry.magType
-        local text   = name .. "\n" .. entry.item:getCurrentAmmoCount() .. "/" .. entry.item:getMaxAmmo()
-        menu:addSlice(text, entry.item:getTex(),
-            onMagazineTypeSelected, self.character, weapon, entry.item, playerNum)
+        local name = script and script:getDisplayName() or entry.magType
+        local text = name .. "\n" .. entry.item:getCurrentAmmoCount() .. "/" .. entry.item:getMaxAmmo()
+        menu:addSlice(text, entry.item:getTex(), onMagazineTypeSelected, self.character, weapon, entry.item, playerNum)
     end
     displaySubRadial(playerNum)
 end
@@ -354,9 +341,6 @@ end
 -------------------------------------------------
 -- Direct-bullet ammo selection helpers
 -------------------------------------------------
-
--- Returns {bulletType, name, count, tex} for each Gunworks ammo type
--- the player can load directly into a non-magazine weapon.
 local function getAvailableAmmoTypesForWeapon(playerObj, weapon)
     local family = Ammo.GetFamilyForItem(weapon)
     if not family then return {} end
@@ -377,8 +361,6 @@ local function getAvailableAmmoTypesForWeapon(playerObj, weapon)
     return results
 end
 
--- Called when player picks an ammo type from the direct-fire ammo sub-radial.
--- Tops off the remaining free space with the chosen bullet type.
 local function onDirectAmmoTypeSelected(character, weapon, bulletType)
     ISInventoryPaneContextMenu.transferBullets(character, bulletType, weapon:getCurrentAmmoCount(), weapon:getMaxAmmo())
     ISInventoryPaneContextMenu.equipWeapon(weapon, true, false, character:getPlayerNum())
@@ -397,8 +379,6 @@ end
 
 -------------------------------------------------
 -- CSelectAmmunition
--- Shown on non-magazine weapons that have a
--- Gunworks ammo family with 2+ available types.
 -------------------------------------------------
 local CSelectAmmunition = BaseCommand:derive("CSelectAmmunition")
 
@@ -431,8 +411,6 @@ end
 
 -------------------------------------------------
 -- CChangeFireMode
--- Shows a sub-radial with the available fire
--- modes when the weapon supports 2+ modes.
 -------------------------------------------------
 local CChangeFireMode = BaseCommand:derive("CChangeFireMode")
 
@@ -458,15 +436,17 @@ function CChangeFireMode:invoke()
     menu:clear()
 
     for _, entry in ipairs(entries) do
-        menu:addSlice(entry.label, getFiremodeRadialTexture(entry),
-            onFiremodeSelected, self.character, weapon, entry.mode, entry.rpmStage)
+        menu:addSlice(
+            entry.label, getFiremodeRadialTexture(entry), onFiremodeSelected, self.character, weapon, entry.mode,
+            entry.rpmStage
+        )
     end
 
     displaySubRadial(playerNum)
 end
 
 -------------------------------------------------
--- Helper: does this weapon have any Gunworks feature?
+-- Helper: gunwroks registered weapons
 -------------------------------------------------
 local function hasGunworksFeature(weapon, playerObj)
     if FoldingStock.HasFoldableStock(weapon) and FoldingStock.IsStockInstalled(weapon) then return true end
@@ -497,8 +477,6 @@ end
 
 -------------------------------------------------
 -- Patch ISFirearmRadialMenu.fillMenu
--- Calls vanilla first so reload slices are built,
--- then appends applicable Gunworks slices.
 -------------------------------------------------
 local ISFirearmRadialMenu_fillMenu = ISFirearmRadialMenu.fillMenu
 
@@ -512,16 +490,9 @@ function ISFirearmRadialMenu:fillMenu()
     local menu = getPlayerRadialMenu(self.playerNum)
 
     local commands = {
-        CFoldStock:new(self),
-        CDeployBipod:new(self),
-        CToggleIntegratedBayonet:new(self),
-        CRemoveBayonet:new(self),
-        CAttachBayonet:new(self),
-        CToggleUnderbarrelMode:new(self),
-        CChangeFireMode:new(self),
-        CSwapDynamicAttachment:new(self),
-        CInsertMagazineProfile:new(self),
-        CSelectAmmunition:new(self),
+        CFoldStock:new(self), CDeployBipod:new(self), CToggleIntegratedBayonet:new(self), CRemoveBayonet:new(self),
+        CAttachBayonet:new(self), CToggleUnderbarrelMode:new(self), CChangeFireMode:new(self),
+        CSwapDynamicAttachment:new(self), CInsertMagazineProfile:new(self), CSelectAmmunition:new(self),
     }
 
     for _, command in ipairs(commands) do
@@ -531,8 +502,6 @@ end
 
 -------------------------------------------------
 -- Patch ISFirearmRadialMenu.checkWeapon
--- Ensures the R-key radial activates for weapons
--- that have Gunworks features.
 -------------------------------------------------
 local ISFirearmRadialMenu_checkWeapon = ISFirearmRadialMenu.checkWeapon
 

@@ -11,10 +11,9 @@ local function DisplayMessage(character, message)
     character:Say(message, 0.55, 0.55, 0.55, UIFont.Dialogue, 0, "default")
 end
 
---- Normalizes a raw fire mode to its "Real" variant, but only for weapons registered with the
---- RPM system. Unregistered weapons stay on vanilla fire modes entirely (opt-out).
+--- Unregistered guns keep the vanilla fire modes.
 ---@param firemode string
----@param weapon HandWeapon
+---@param weapon   HandWeapon
 function RateOfFire_ISUI.NormalizeFiremode(firemode, weapon)
     if not firemode then return nil end
     if not RateOfFire.IsWeaponRegistered(weapon) then return firemode end

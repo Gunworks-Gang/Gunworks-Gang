@@ -1,8 +1,7 @@
 require("WeaponSystems/ISUI/AmmoLoaderUI")
 
 -----------------------------------------------------------
--- MagazineAmmoUI  (backward-compat stub)
--- All functionality is now in AmmoLoaderUI.
+-- this makes sense no longer, I will remove it
 -----------------------------------------------------------
 MagazineAmmoUI = {}
 

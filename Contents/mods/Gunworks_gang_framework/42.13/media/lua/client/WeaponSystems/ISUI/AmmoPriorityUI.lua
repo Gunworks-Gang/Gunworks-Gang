@@ -6,16 +6,14 @@ require("ISUI/ISScrollingListBox")
 local Ammo = require("WeaponSystems/Utils/Ammo")
 
 -----------------------------------------------------------
--- AmmoPriorityUI
--- Every registered ammo family with its bullet types in the
--- player's reload order. The top entry is what Reload picks
--- first; the order is stored per player and per family.
+-- Provides priority order for players with registered ammo profiles
+-- top will load first
 -----------------------------------------------------------
 
-local FONT_HGT_SMALL      = getTextManager():getFontHeight(UIFont.Small)
-local FONT_HGT_MEDIUM     = getTextManager():getFontHeight(UIFont.Medium)
-local UI_BORDER_SPACING   = 10
-local BUTTON_HGT          = FONT_HGT_SMALL + 6
+local FONT_HGT_SMALL = getTextManager():getFontHeight(UIFont.Small)
+local FONT_HGT_MEDIUM = getTextManager():getFontHeight(UIFont.Medium)
+local UI_BORDER_SPACING = 10
+local BUTTON_HGT = FONT_HGT_SMALL + 6
 local COUNT_REFRESH_TICKS = 30
 
 local function fitText(text, maxWidth)
@@ -33,7 +31,7 @@ local function fitText(text, maxWidth)
 end
 
 local function hasItemScript(bulletType)
-    return getScriptManager():FindItem(bulletType) ~= nil
+    return getScriptManager():FindItem(bulletType) ~= nils
 end
 
 AmmoPriorityUI = ISPanelJoypad:derive("AmmoPriorityUI")
@@ -104,8 +102,9 @@ function AmmoPriorityUI:createSidePanel(x, y, width, height, title, doDrawItem)
     titleLabel:instantiate()
     panel:addChild(titleLabel)
 
-    local list = ISScrollingListBox:new(5, UI_BORDER_SPACING + FONT_HGT_SMALL + 5, width - 10,
-        height - FONT_HGT_SMALL - UI_BORDER_SPACING * 2 - 5)
+    local list = ISScrollingListBox:new(
+        5, UI_BORDER_SPACING + FONT_HGT_SMALL + 5, width - 10, height - FONT_HGT_SMALL - UI_BORDER_SPACING * 2 - 5
+    )
     list:initialise()
     list:instantiate()
     list.itemheight = BUTTON_HGT
@@ -134,8 +133,9 @@ function AmmoPriorityUI:createChildren()
 
     local y = UI_BORDER_SPACING
 
-    self.titleLabel = ISLabel:new(self.width / 2, y, FONT_HGT_MEDIUM,
-        getText("IGUI_AmmoPriority_Title"), 1, 1, 1, 1, UIFont.Medium, true)
+    self.titleLabel = ISLabel:new(
+        self.width / 2, y, FONT_HGT_MEDIUM, getText("IGUI_AmmoPriority_Title"), 1, 1, 1, 1, UIFont.Medium, true
+    )
     self.titleLabel.center = true
     self.titleLabel:initialise()
     self.titleLabel:instantiate()
@@ -146,19 +146,24 @@ function AmmoPriorityUI:createChildren()
     local familyWidth = 170
     local panelHeight = 220
 
-    self.familyPanel, self.familyList = self:createSidePanel(UI_BORDER_SPACING, y, familyWidth, panelHeight,
-        getText("IGUI_AmmoPriority_Calibers"), AmmoPriorityUI.doDrawFamilyItem)
+    self.familyPanel, self.familyList = self:createSidePanel(
+        UI_BORDER_SPACING, y, familyWidth, panelHeight, getText("IGUI_AmmoPriority_Calibers"),
+        AmmoPriorityUI.doDrawFamilyItem
+    )
     self.familyList:setOnMouseDownFunction(self, AmmoPriorityUI.onFamilySelected)
 
     local bulletX = self.familyPanel:getRight() + UI_BORDER_SPACING
-    self.bulletPanel, self.bulletList = self:createSidePanel(bulletX, y, self.width - bulletX - UI_BORDER_SPACING,
-        panelHeight, getText("IGUI_AmmoPriority_Order"), AmmoPriorityUI.doDrawBulletItem)
+    self.bulletPanel, self.bulletList = self:createSidePanel(
+        bulletX, y, self.width - bulletX - UI_BORDER_SPACING, panelHeight, getText("IGUI_AmmoPriority_Order"),
+        AmmoPriorityUI.doDrawBulletItem
+    )
     self.bulletList:setOnMouseDownFunction(self, AmmoPriorityUI.onBulletSelected)
 
     y = self.familyPanel:getBottom() + UI_BORDER_SPACING
 
-    self.hintLabel = ISLabel:new(self.width / 2, y, FONT_HGT_SMALL, getText("IGUI_AmmoPriority_Hint"),
-        0.6, 0.6, 0.6, 1, UIFont.Small, true)
+    self.hintLabel = ISLabel:new(
+        self.width / 2, y, FONT_HGT_SMALL, getText("IGUI_AmmoPriority_Hint"), 0.6, 0.6, 0.6, 1, UIFont.Small, true
+    )
     self.hintLabel.center = true
     self.hintLabel:initialise()
     self.hintLabel:instantiate()
@@ -167,20 +172,24 @@ function AmmoPriorityUI:createChildren()
     y = y + FONT_HGT_SMALL + UI_BORDER_SPACING
 
     local controlWidth = (self.width - UI_BORDER_SPACING * 5) / 4
-    self.btnTop = self:createControlButton(UI_BORDER_SPACING, y, controlWidth,
-        getText("IGUI_AmmoPriority_Top"), "TOP")
-    self.btnUp = self:createControlButton(self.btnTop:getRight() + UI_BORDER_SPACING, y, controlWidth,
-        getText("IGUI_AmmoPriority_Up"), "UP")
-    self.btnDown = self:createControlButton(self.btnUp:getRight() + UI_BORDER_SPACING, y, controlWidth,
-        getText("IGUI_AmmoPriority_Down"), "DOWN")
-    self.btnReset = self:createControlButton(self.btnDown:getRight() + UI_BORDER_SPACING, y, controlWidth,
-        getText("IGUI_AmmoPriority_Reset"), "RESET")
+    self.btnTop = self:createControlButton(UI_BORDER_SPACING, y, controlWidth, getText("IGUI_AmmoPriority_Top"), "TOP")
+    self.btnUp = self:createControlButton(
+        self.btnTop:getRight() + UI_BORDER_SPACING, y, controlWidth, getText("IGUI_AmmoPriority_Up"), "UP"
+    )
+    self.btnDown = self:createControlButton(
+        self.btnUp:getRight() + UI_BORDER_SPACING, y, controlWidth, getText("IGUI_AmmoPriority_Down"), "DOWN"
+    )
+    self.btnReset = self:createControlButton(
+        self.btnDown:getRight() + UI_BORDER_SPACING, y, controlWidth, getText("IGUI_AmmoPriority_Reset"), "RESET"
+    )
     self.btnReset:setTooltip(getText("IGUI_AmmoPriority_ResetTooltip"))
 
     y = self.btnTop:getBottom() + UI_BORDER_SPACING
 
-    self.btnClose = ISButton:new(UI_BORDER_SPACING, y, self.width - UI_BORDER_SPACING * 2, BUTTON_HGT,
-        getText("UI_Close"), self, AmmoPriorityUI.onButton)
+    self.btnClose = ISButton:new(
+        UI_BORDER_SPACING, y, self.width - UI_BORDER_SPACING * 2, BUTTON_HGT, getText("UI_Close"), self,
+        AmmoPriorityUI.onButton
+    )
     self.btnClose.internal = "CLOSE"
     self.btnClose:initialise()
     self.btnClose:instantiate()
@@ -211,7 +220,7 @@ function AmmoPriorityUI:populateFamilyList(selectFamily)
             families[#families + 1] = family
         end
     end
-    table.sort(families, function(a, b) return string.lower(a) < string.lower(b) end)
+    table.sort(families, function (a, b) return string.lower(a) < string.lower(b) end)
 
     for _, family in ipairs(families) do
         self.familyList:addItem(family, { family = family, count = 0 })
@@ -465,10 +474,13 @@ end
 -----------------------------------------------------------
 function AmmoPriorityUI:prerender()
     ISPanelJoypad.prerender(self)
-    self:drawRect(0, 0, self.width, self.height, self.backgroundColor.a, self.backgroundColor.r, self.backgroundColor.g,
-        self.backgroundColor.b)
-    self:drawRectBorder(0, 0, self.width, self.height, self.borderColor.a, self.borderColor.r, self.borderColor.g,
-        self.borderColor.b)
+    self:drawRect(
+        0, 0, self.width, self.height, self.backgroundColor.a, self.backgroundColor.r, self.backgroundColor.g,
+        self.backgroundColor.b
+    )
+    self:drawRectBorder(
+        0, 0, self.width, self.height, self.borderColor.a, self.borderColor.r, self.borderColor.g, self.borderColor.b
+    )
 end
 
 -----------------------------------------------------------

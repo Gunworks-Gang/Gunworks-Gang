@@ -141,7 +141,8 @@ local function addBayonetAttachmentOption(playerObj, item, context)
         for i = 0, inventory:size() - 1 do
             local invItem = inventory:get(i)
             local knifeFullType = invItem:getFullType()
-            if not seen[knifeFullType] and Bayonet.BayonetKnives[knifeFullType] and Bayonet.CanAttachBayonet(item, invItem) then
+            if not seen[knifeFullType] and Bayonet.BayonetKnives[knifeFullType]
+                and Bayonet.CanAttachBayonet(item, invItem) then
                 compatibleKnives[#compatibleKnives + 1] = invItem
                 seen[knifeFullType] = true
             end
@@ -150,7 +151,9 @@ local function addBayonetAttachmentOption(playerObj, item, context)
         if #compatibleKnives == 1 then
             local invItem = compatibleKnives[1]
             local actionString = getText("IGUI_AttachBayonet")
-            local listEntry = context:addOption(actionString, playerObj, BayonetAttachmentContext.attachBayonet, item, invItem)
+            local listEntry = context:addOption(
+                actionString, playerObj, BayonetAttachmentContext.attachBayonet, item, invItem
+            )
 
             local tooltip = ISInventoryPaneContextMenu.addToolTip()
             tooltip:setName(actionString)
@@ -172,7 +175,9 @@ local function addBayonetAttachmentOption(playerObj, item, context)
 
             for _, invItem in ipairs(compatibleKnives) do
                 local knifeName = invItem:getDisplayName()
-                local subEntry = subMenu:addOption(knifeName, playerObj, BayonetAttachmentContext.attachBayonet, item, invItem)
+                local subEntry = subMenu:addOption(
+                    knifeName, playerObj, BayonetAttachmentContext.attachBayonet, item, invItem
+                )
 
                 local tooltip = ISInventoryPaneContextMenu.addToolTip()
                 tooltip:setName(knifeName)
@@ -232,7 +237,7 @@ end
 
 IntegratedBayonetContext = {}
 
-IntegratedBayonetContext.callAction = function(player, weapon)
+IntegratedBayonetContext.callAction = function (player, weapon)
     if not player or not weapon then return end
     if player:getPrimaryHandItem() ~= weapon then
         ISTimedActionQueue.add(ISEquipWeaponAction:new(player, weapon, 50, true, true))
@@ -291,12 +296,7 @@ local function createRailingActionEntry(name, texture, description, callback, pa
 end
 
 local function createRailingSubMenuEntry(name, texture, description, children)
-    return {
-        name = name,
-        texture = texture,
-        description = description,
-        children = children,
-    }
+    return { name = name, texture = texture, description = description, children = children }
 end
 
 local function addRailingEntryToMenu(menu, playerObj, entry, isInInventory)
@@ -364,11 +364,8 @@ local function addRailingOptions(playerObj, item, context)
                 if part and acceptedSet[part:getFullType()] then
                     local partName = part:getDisplayName()
                     local entry = createRailingActionEntry(
-                        getText("IGUI_RailingUnmount", partName, railName),
-                        item:getTex(),
-                        getText("IGUI_RailingUnmountDesc", partName, railName),
-                        RailingContext.unmountAccessory,
-                        item,
+                        getText("IGUI_RailingUnmount", partName, railName), item:getTex(),
+                        getText("IGUI_RailingUnmountDesc", partName, railName), RailingContext.unmountAccessory, item,
                         part
                     )
                     contextEntries[#contextEntries + 1] = entry
@@ -382,7 +379,8 @@ local function addRailingOptions(playerObj, item, context)
             for i = 0, inventory:size() - 1 do
                 local invItem = inventory:get(i)
                 local invFullType = invItem:getFullType()
-                if not seen[invFullType] and acceptedSet[invFullType] and instanceof(invItem, "WeaponPart") and Railing.CanMountAccessory(item, invFullType) then
+                if not seen[invFullType] and acceptedSet[invFullType]
+                    and instanceof(invItem, "WeaponPart") and Railing.CanMountAccessory(item, invFullType) then
                     compatibleItems[#compatibleItems + 1] = invItem
                     seen[invFullType] = true
                 end
@@ -392,12 +390,8 @@ local function addRailingOptions(playerObj, item, context)
                 local invItem = compatibleItems[1]
                 local accName = invItem:getDisplayName()
                 local entry = createRailingActionEntry(
-                    getText("IGUI_RailingMount", accName, railName),
-                    invItem:getTex(),
-                    getText("IGUI_RailingMountDesc", accName, railName),
-                    RailingContext.mountAccessory,
-                    item,
-                    invItem
+                    getText("IGUI_RailingMount", accName, railName), invItem:getTex(),
+                    getText("IGUI_RailingMountDesc", accName, railName), RailingContext.mountAccessory, item, invItem
                 )
                 contextEntries[#contextEntries + 1] = entry
                 mergedEntries[#mergedEntries + 1] = entry
@@ -407,28 +401,18 @@ local function addRailingOptions(playerObj, item, context)
                 for _, invItem in ipairs(compatibleItems) do
                     local accName = invItem:getDisplayName()
                     submenuEntries[#submenuEntries + 1] = createRailingActionEntry(
-                        accName,
-                        invItem:getTex(),
-                        getText("IGUI_RailingMountDesc", accName, railName),
-                        RailingContext.mountAccessory,
-                        item,
-                        invItem
+                        accName, invItem:getTex(), getText("IGUI_RailingMountDesc", accName, railName),
+                        RailingContext.mountAccessory, item, invItem
                     )
                     mergedEntries[#mergedEntries + 1] = createRailingActionEntry(
-                        getText("IGUI_RailingMount", accName, railName),
-                        invItem:getTex(),
-                        getText("IGUI_RailingMountDesc", accName, railName),
-                        RailingContext.mountAccessory,
-                        item,
+                        getText("IGUI_RailingMount", accName, railName), invItem:getTex(),
+                        getText("IGUI_RailingMountDesc", accName, railName), RailingContext.mountAccessory, item,
                         invItem
                     )
                 end
 
                 contextEntries[#contextEntries + 1] = createRailingSubMenuEntry(
-                    getText("IGUI_RailingMountMenu", railName),
-                    item:getTex(),
-                    nil,
-                    submenuEntries
+                    getText("IGUI_RailingMountMenu", railName), item:getTex(), nil, submenuEntries
                 )
             end
 
@@ -491,12 +475,12 @@ local function getUniversalDisplayName(fullType)
 end
 
 local function sortFullTypesByDisplayName(fullTypes)
-    table.sort(fullTypes, function(left, right)
+    table.sort(fullTypes, function (left, right)
         return string.lower(getUniversalDisplayName(left)) < string.lower(getUniversalDisplayName(right))
     end)
 end
 
-UniversalAttachmentContext.installOutcome = function(weapon, outcomePart, genericItem, player)
+UniversalAttachmentContext.installOutcome = function (weapon, outcomePart, genericItem, player)
     if not player or not weapon or not genericItem or not outcomePart then return end
     local outcomeFullType = outcomePart:getFullType()
 
@@ -512,7 +496,7 @@ UniversalAttachmentContext.installOutcome = function(weapon, outcomePart, generi
     ISTimedActionQueue.add(ISUpgradeWeapon:new(player, weapon, genericItem, outcomeFullType))
 end
 
-UniversalAttachmentContext.removeOutcome = function(player, weapon, partType, genericItemType)
+UniversalAttachmentContext.removeOutcome = function (player, weapon, partType, genericItemType)
     if not player or not weapon or not partType then return end
 
     ISInventoryPaneContextMenu.transferIfNeeded(player, weapon)
@@ -542,11 +526,14 @@ local function getOrCreateAddWeaponUpgradeSubMenu(context, items)
     return subMenu
 end
 
-local function addUniversalInstallEntry(menu, playerObj, weapon, genericItem, genericItemName, outcomeType, isInInventory)
+local function addUniversalInstallEntry(
+    menu, playerObj, weapon, genericItem, genericItemName, outcomeType, isInInventory
+)
     local outcomeName = getUniversalDisplayName(outcomeType)
     local outcomePart = instanceItem(outcomeType)
-    local listEntry = menu:addOption(outcomeName, weapon, UniversalAttachmentContext.installOutcome,
-        outcomePart, genericItem, playerObj)
+    local listEntry = menu:addOption(
+        outcomeName, weapon, UniversalAttachmentContext.installOutcome, outcomePart, genericItem, playerObj
+    )
 
     local tooltip = ISInventoryPaneContextMenu.addToolTip()
     tooltip:setName(outcomeName)
@@ -589,8 +576,10 @@ local function injectUniversalAttachmentInstallOptions(playerObj, item, context,
                 local genericItemName = getUniversalDisplayName(genericItemType)
 
                 if #availableOutcomes == 1 then
-                    addUniversalInstallEntry(addUpgradeSubMenu, playerObj, item, genericItem,
-                        genericItemName, availableOutcomes[1], isInInventory)
+                    addUniversalInstallEntry(
+                        addUpgradeSubMenu, playerObj, item, genericItem, genericItemName, availableOutcomes[1],
+                        isInInventory
+                    )
                 else
                     local genericItemInstance = instanceItem(genericItemType)
                     local groupOption = addUpgradeSubMenu:addOption(genericItemName)
@@ -611,8 +600,9 @@ local function injectUniversalAttachmentInstallOptions(playerObj, item, context,
                     groupOption.toolTip = tooltip
 
                     for _, outcomeType in ipairs(availableOutcomes) do
-                        addUniversalInstallEntry(groupMenu, playerObj, item, genericItem,
-                            genericItemName, outcomeType, isInInventory)
+                        addUniversalInstallEntry(
+                            groupMenu, playerObj, item, genericItem, genericItemName, outcomeType, isInInventory
+                        )
                     end
                 end
             end
@@ -620,7 +610,7 @@ local function injectUniversalAttachmentInstallOptions(playerObj, item, context,
     end
 end
 
-local onFillInventoryObjectContextMenu = function(playerid, context, items)
+local onFillInventoryObjectContextMenu = function (playerid, context, items)
     local player = getSpecificPlayer(playerid)
     for _, v in ipairs(items) do
         local item = v
@@ -653,7 +643,6 @@ local function filterPermanentParts(playerid, context, items)
     local subMenu = option.subOption and context:getSubMenu(option.subOption)
     if not subMenu then return end
 
-    -- Resolve the weapon from the first submenu entry's target
     local weapon = nil
     for i = 0, #subMenu.options do
         local v = subMenu.options[i]
@@ -749,7 +738,6 @@ local function filterRequiredAttachmentRemovals(playerid, context, items)
     local subMenu = option.subOption and context:getSubMenu(option.subOption)
     if not subMenu then return end
 
-    -- Resolve the weapon from the first submenu entry's target
     local weapon = nil
     for i = 0, #subMenu.options do
         local v = subMenu.options[i]
@@ -794,15 +782,12 @@ Events.OnFillInventoryObjectContextMenu.Add(filterUnderbarrelModeUpgrades)
 
 -------------------------------------------------
 -- Weapon Upgrade / Remove Upgrade
--- Block invalid removals, then auto-equip the correct tool for the part's
--- PartType (screwdriver, wrench, ...) via Gunworks_AttachAndDetach.
--- This is the ONE ISUI owner of the tool-equip step. Content mods register
--- their PartType -> tool map with Gunworks_AttachAndDetach.RegisterPartTools
--- and must not override onUpgradeWeapon / onRemoveUpgradeWeapon themselves.
 -------------------------------------------------
 local ISInventoryPaneContextMenu_onRemoveUpgradeWeapon = ISInventoryPaneContextMenu.onRemoveUpgradeWeapon
-ISInventoryPaneContextMenu.onRemoveUpgradeWeapon = function(weapon, part, player)
-    if not Gunworks_AttachAndDetach then return ISInventoryPaneContextMenu_onRemoveUpgradeWeapon(weapon, part, player) end
+ISInventoryPaneContextMenu.onRemoveUpgradeWeapon = function (weapon, part, player)
+    if not Gunworks_AttachAndDetach then
+        return ISInventoryPaneContextMenu_onRemoveUpgradeWeapon(weapon, part, player)
+    end
     if not weapon or not part then return end
 
     if PreventRemoval.IsPermanent(part:getFullType()) then
@@ -828,7 +813,7 @@ ISInventoryPaneContextMenu.onRemoveUpgradeWeapon = function(weapon, part, player
 end
 
 local ISInventoryPaneContextMenu_onUpgradeWeapon = ISInventoryPaneContextMenu.onUpgradeWeapon
-ISInventoryPaneContextMenu.onUpgradeWeapon = function(weapon, part, player)
+ISInventoryPaneContextMenu.onUpgradeWeapon = function (weapon, part, player)
     if not Gunworks_AttachAndDetach then return ISInventoryPaneContextMenu_onUpgradeWeapon(weapon, part, player) end
     if not weapon or not part then return end
 
@@ -846,7 +831,7 @@ end
 -- Original Magazine Profile Menu Overrides
 -------------------------------------------------
 local ISInventoryPaneContextMenu_doReloadMenuForMagazine = ISInventoryPaneContextMenu.doReloadMenuForMagazine
-ISInventoryPaneContextMenu.doReloadMenuForMagazine = function(playerObj, magazine, context)
+ISInventoryPaneContextMenu.doReloadMenuForMagazine = function (playerObj, magazine, context)
     local magType = magazine:getFullType()
     local weapons = playerObj:getInventory():getItemsFromCategory("Weapon")
     local handledByProfile = false
@@ -857,8 +842,10 @@ ISInventoryPaneContextMenu.doReloadMenuForMagazine = function(playerObj, magazin
             local profileName = Magazine.GetProfileForGun(weapon)
             if profileName then
                 if Magazine.IsMagazineInProfile(magType, profileName) then
-                    local insertOption = context:addOption(getText("ContextMenu_InsertMagazine"), playerObj,
-                        ISInventoryPaneContextMenu.onInsertMagazine, weapon, magazine)
+                    local insertOption = context:addOption(
+                        getText("ContextMenu_InsertMagazine"), playerObj, ISInventoryPaneContextMenu.onInsertMagazine,
+                        weapon, magazine
+                    )
                     local tooltip = ISInventoryPaneContextMenu.addToolTip()
                     tooltip.description = getText("ContextMenu_GunType") .. ": " .. getText(weapon:getDisplayName())
                     insertOption.toolTip = tooltip
@@ -874,14 +861,13 @@ ISInventoryPaneContextMenu.doReloadMenuForMagazine = function(playerObj, magazin
 end
 
 local ISInventoryPaneContextMenu_doMagazineMenu = ISInventoryPaneContextMenu.doMagazineMenu
-ISInventoryPaneContextMenu.doMagazineMenu = function(playerObj, magazine, context)
+ISInventoryPaneContextMenu.doMagazineMenu = function (playerObj, magazine, context)
     local magFamily = Ammo.GetFamilyForItem(magazine)
     if magFamily then
         if magazine:getCurrentAmmoCount() < magazine:getMaxAmmo() then
             local typeList = Ammo.GetBulletTypesForFamily(magFamily)
             local freeSpace = magazine:getMaxAmmo() - magazine:getCurrentAmmoCount()
 
-            -- Build entries and count how many have ammo available
             local entries = {}
             local availableCount = 0
             for _, typeName in ipairs(typeList) do
@@ -908,9 +894,9 @@ ISInventoryPaneContextMenu.doMagazineMenu = function(playerObj, magazine, contex
                     if entry.ammoCount > 0 then
                         targetMenu:addOption(
                             getText("IGUI_ContextMenu_InsertAltBulletsInMagazine", entry.ammoCount, entry.bulletName),
-                            playerObj,
-                            ISInventoryPaneContextMenu.onLoadBulletsInMagazineFromDiffAmmoType, magazine, entry.ammoCount,
-                            entry.itemKey)
+                            playerObj, ISInventoryPaneContextMenu.onLoadBulletsInMagazineFromDiffAmmoType, magazine,
+                            entry.ammoCount, entry.itemKey
+                        )
                     end
                 end
             else
@@ -918,24 +904,26 @@ ISInventoryPaneContextMenu.doMagazineMenu = function(playerObj, magazine, contex
                     if entry.ammoCount > 0 then
                         context:addOption(
                             getText("IGUI_ContextMenu_InsertAltBulletsInMagazine", entry.ammoCount, entry.bulletName),
-                            playerObj,
-                            ISInventoryPaneContextMenu.onLoadBulletsInMagazineFromDiffAmmoType, magazine, entry.ammoCount,
-                            entry.itemKey)
+                            playerObj, ISInventoryPaneContextMenu.onLoadBulletsInMagazineFromDiffAmmoType, magazine,
+                            entry.ammoCount, entry.itemKey
+                        )
                     end
                 end
             end
         end
 
         if magazine:getCurrentAmmoCount() > 0 then
-            context:addOption(getText("ContextMenu_UnloadMagazine"), playerObj,
-                ISInventoryPaneContextMenu.onUnloadBulletsFromMagazine, magazine)
+            context:addOption(
+                getText("ContextMenu_UnloadMagazine"), playerObj, ISInventoryPaneContextMenu.onUnloadBulletsFromMagazine,
+                magazine
+            )
         end
     else
         ISInventoryPaneContextMenu_doMagazineMenu(playerObj, magazine, context)
     end
 end
 
-ISInventoryPaneContextMenu.onLoadBulletsInMagazineFromDiffAmmoType = function(playerObj, magazine, ammoCount, itemKey)
+ISInventoryPaneContextMenu.onLoadBulletsInMagazineFromDiffAmmoType = function (playerObj, magazine, ammoCount, itemKey)
     ISInventoryPaneContextMenu.transferIfNeeded(playerObj, magazine)
     local items = playerObj:getInventory():getSomeTypeRecurse(itemKey, ammoCount)
     ISInventoryPaneContextMenu.transferIfNeeded(playerObj, items)
@@ -946,7 +934,7 @@ ISInventoryPaneContextMenu.onLoadBulletsInMagazineFromDiffAmmoType = function(pl
 end
 
 local ISInventoryPaneContextMenu_doBulletMenu = ISInventoryPaneContextMenu.doBulletMenu
-ISInventoryPaneContextMenu.doBulletMenu = function(playerObj, weapon, context)
+ISInventoryPaneContextMenu.doBulletMenu = function (playerObj, weapon, context)
     local weaponFamily = Ammo.GetFamilyForItem(weapon)
     if weaponFamily then
         local typeList = Ammo.GetBulletTypesForFamily(weaponFamily)
@@ -977,34 +965,40 @@ ISInventoryPaneContextMenu.doBulletMenu = function(playerObj, weapon, context)
             for _, entry in ipairs(entries) do
                 if entry.bulletNeeded > 0 then
                     targetMenu:addOption(
-                        getText("ContextMenu_InsertBullets", entry.bulletNeeded, entry.bulletName, weapon:getDisplayName()),
-                        playerObj,
-                        ISInventoryPaneContextMenu.onLoadBulletsIntoFirearmFromDiffAmmoType, weapon, entry.itemKey)
+                        getText(
+                            "ContextMenu_InsertBullets", entry.bulletNeeded, entry.bulletName, weapon:getDisplayName()
+                        ), playerObj, ISInventoryPaneContextMenu.onLoadBulletsIntoFirearmFromDiffAmmoType, weapon,
+                        entry.itemKey
+                    )
                 end
             end
         else
             for _, entry in ipairs(entries) do
                 if entry.bulletNeeded > 0 then
                     context:addOption(
-                        getText("ContextMenu_InsertBullets", entry.bulletNeeded, entry.bulletName, weapon:getDisplayName()),
-                        playerObj,
-                        ISInventoryPaneContextMenu.onLoadBulletsIntoFirearmFromDiffAmmoType, weapon, entry.itemKey)
+                        getText(
+                            "ContextMenu_InsertBullets", entry.bulletNeeded, entry.bulletName, weapon:getDisplayName()
+                        ), playerObj, ISInventoryPaneContextMenu.onLoadBulletsIntoFirearmFromDiffAmmoType, weapon,
+                        entry.itemKey
+                    )
                 end
             end
         end
 
         if weapon:getCurrentAmmoCount() > 0 then
-            context:addOption(getText("ContextMenu_UnloadRounds", weapon:getDisplayName()), playerObj,
-                ISInventoryPaneContextMenu.onUnloadBulletsFromFirearm, weapon)
+            context:addOption(
+                getText("ContextMenu_UnloadRounds", weapon:getDisplayName()), playerObj,
+                ISInventoryPaneContextMenu.onUnloadBulletsFromFirearm, weapon
+            )
         end
     else
         ISInventoryPaneContextMenu_doBulletMenu(playerObj, weapon, context)
     end
 end
 
-ISInventoryPaneContextMenu.onLoadBulletsIntoFirearmFromDiffAmmoType = function(playerObj, weapon, itemKey)
+ISInventoryPaneContextMenu.onLoadBulletsIntoFirearmFromDiffAmmoType = function (playerObj, weapon, itemKey)
     ISInventoryPaneContextMenu.transferBullets(playerObj, itemKey, weapon:getCurrentAmmoCount(), weapon:getMaxAmmo())
     ISInventoryPaneContextMenu.equipWeapon(weapon, true, false, playerObj:getPlayerNum())
     Ammo.AmmoProfileSetter(weapon, itemKey)
-    ISTimedActionQueue.add(ISReloadWeaponAction:new(playerObj, weapon));
+    ISTimedActionQueue.add(ISReloadWeaponAction:new(playerObj, weapon))
 end
