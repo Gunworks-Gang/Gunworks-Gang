@@ -28,7 +28,6 @@
 		<m_Type>BOOL</m_Type>
 		<m_Value>true</m_Value>
 	</m_Conditions>
-	<!-- Closing after a load uses GunworksReloadAiming; standalone actions use RackAiming. -->
 	<m_Conditions>
 		<m_Type>OR</m_Type>
 	</m_Conditions>

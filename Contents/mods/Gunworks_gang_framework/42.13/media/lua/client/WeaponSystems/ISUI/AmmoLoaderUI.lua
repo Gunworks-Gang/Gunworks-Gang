@@ -5,21 +5,13 @@ require("ISUI/ISScrollingListBox")
 require("RadioCom/ISUIRadio/ISItemDropBox")
 require("WeaponSystems/ISUI/AmmoPriorityUI")
 
-local Ammo              = require("WeaponSystems/Utils/Ammo")
-local GunworksKeybinds  = require("WeaponSystems/ISUI/GunworksKeybinds")
+local Ammo = require("WeaponSystems/Utils/Ammo")
+local GunworksKeybinds = require("WeaponSystems/ISUI/GunworksKeybinds")
 
------------------------------------------------------------
--- AmmoLoaderUI
--- Unified drag-and-drop ammo loading interface.
--- Accepts both firearms (non-magazine ranged) and
--- magazines in a single panel. The ammo list follows the
--- player's reload order, set in AmmoPriorityUI.
------------------------------------------------------------
-
-local FONT_HGT_SMALL    = getTextManager():getFontHeight(UIFont.Small)
-local FONT_HGT_MEDIUM   = getTextManager():getFontHeight(UIFont.Medium)
+local FONT_HGT_SMALL = getTextManager():getFontHeight(UIFont.Small)
+local FONT_HGT_MEDIUM = getTextManager():getFontHeight(UIFont.Medium)
 local UI_BORDER_SPACING = 10
-local BUTTON_HGT        = FONT_HGT_SMALL + 6
+local BUTTON_HGT = FONT_HGT_SMALL + 6
 
 -----------------------------------------------------------
 -- Helpers: item type detection
@@ -56,8 +48,9 @@ end
 function AmmoLoaderDropPanel:createChildren()
     local y = UI_BORDER_SPACING
 
-    self.titleLabel = ISLabel:new(self.width / 2, y, FONT_HGT_SMALL,
-        getText("IGUI_AmmoLoader_DropLabel"), 1, 1, 1, 1, UIFont.Small, true)
+    self.titleLabel = ISLabel:new(
+        self.width / 2, y, FONT_HGT_SMALL, getText("IGUI_AmmoLoader_DropLabel"), 1, 1, 1, 1, UIFont.Small, true
+    )
     self.titleLabel.center = true
     self.titleLabel:initialise()
     self.titleLabel:instantiate()
@@ -67,16 +60,8 @@ function AmmoLoaderDropPanel:createChildren()
 
     local boxSize = 64
     self.itemDropBox = ISItemDropBox:new(
-        (self.width - boxSize) / 2,
-        y,
-        boxSize,
-        boxSize,
-        true,
-        self,
-        AmmoLoaderDropPanel.onItemAdd,
-        AmmoLoaderDropPanel.onItemRemove,
-        AmmoLoaderDropPanel.onItemVerify,
-        nil
+        (self.width - boxSize) / 2, y, boxSize, boxSize, true, self, AmmoLoaderDropPanel.onItemAdd,
+        AmmoLoaderDropPanel.onItemRemove, AmmoLoaderDropPanel.onItemVerify, nil
     )
     self.itemDropBox.allowDropAlways = true
     self.itemDropBox.player = self.player
@@ -218,17 +203,14 @@ function AmmoSlider:prerender()
 
     local trackX, trackY, trackW, trackH = self:getTrackBounds()
 
-    -- Track background
     self:drawRect(trackX, trackY, trackW, trackH, 0.8, 0.15, 0.15, 0.15)
     self:drawRectBorder(trackX, trackY, trackW, trackH, 1, 0.4, 0.4, 0.4)
 
-    -- Filled portion
     if self.maxValue > 0 then
         local fillW = (self.currentValue / self.maxValue) * trackW
         self:drawRect(trackX, trackY, fillW, trackH, 0.8, 0.3, 0.6, 0.3)
     end
 
-    -- Thumb
     if self.maxValue > 0 then
         local thumbW = 8
         local thumbH = trackH + 8
@@ -349,8 +331,9 @@ function AmmoLoaderUI:createChildren()
 
     local y = UI_BORDER_SPACING
 
-    self.titleLabel = ISLabel:new(self.width / 2, y, FONT_HGT_MEDIUM,
-        getText("IGUI_AmmoLoader_Title"), 1, 1, 1, 1, UIFont.Medium, true)
+    self.titleLabel = ISLabel:new(
+        self.width / 2, y, FONT_HGT_MEDIUM, getText("IGUI_AmmoLoader_Title"), 1, 1, 1, 1, UIFont.Medium, true
+    )
     self.titleLabel.center = true
     self.titleLabel:initialise()
     self.titleLabel:instantiate()
@@ -379,15 +362,19 @@ function AmmoLoaderUI:createChildren()
     self.rightPanel.borderColor = { r = 0.4, g = 0.4, b = 0.4, a = 1 }
     self:addChild(self.rightPanel)
 
-    self.ammoTypeTitleLabel = ISLabel:new(rightWidth / 2, UI_BORDER_SPACING, FONT_HGT_SMALL,
-        getText("IGUI_AmmoType") or "Ammo Type", 1, 1, 1, 1, UIFont.Small, true)
+    self.ammoTypeTitleLabel = ISLabel:new(
+        rightWidth / 2, UI_BORDER_SPACING, FONT_HGT_SMALL, getText("IGUI_AmmoType") or "Ammo Type", 1, 1, 1, 1,
+        UIFont.Small, true
+    )
     self.ammoTypeTitleLabel.center = true
     self.ammoTypeTitleLabel:initialise()
     self.ammoTypeTitleLabel:instantiate()
     self.rightPanel:addChild(self.ammoTypeTitleLabel)
 
-    self.ammoList = ISScrollingListBox:new(5, UI_BORDER_SPACING + FONT_HGT_SMALL + 5, rightWidth - 10,
-        panelHeight - FONT_HGT_SMALL - UI_BORDER_SPACING * 2 - 5)
+    self.ammoList = ISScrollingListBox:new(
+        5, UI_BORDER_SPACING + FONT_HGT_SMALL + 5, rightWidth - 10,
+        panelHeight - FONT_HGT_SMALL - UI_BORDER_SPACING * 2 - 5
+    )
     self.ammoList:initialise()
     self.ammoList:instantiate()
     self.ammoList.itemheight = BUTTON_HGT
@@ -401,7 +388,6 @@ function AmmoLoaderUI:createChildren()
 
     y = self.dropPanel:getBottom() + UI_BORDER_SPACING
 
-    -- Amount controls row: [-] slider [+]
     local controlX = UI_BORDER_SPACING
     local controlWidth = self.width - UI_BORDER_SPACING * 2
     local btnSize = BUTTON_HGT + 4
@@ -434,10 +420,10 @@ function AmmoLoaderUI:createChildren()
 
     y = y + math.max(btnSize, sliderHeight) + 5
 
-    -- MAX button centered
     local maxBtnW = 60
-    self.btnMax = ISButton:new((self.width - maxBtnW) / 2, y, maxBtnW, BUTTON_HGT, "MAX", self,
-        AmmoLoaderUI.onAmountButton)
+    self.btnMax = ISButton:new(
+        (self.width - maxBtnW) / 2, y, maxBtnW, BUTTON_HGT, "MAX", self, AmmoLoaderUI.onAmountButton
+    )
     self.btnMax.internal = "MAX"
     self.btnMax:initialise()
     self.btnMax:instantiate()
@@ -448,24 +434,29 @@ function AmmoLoaderUI:createChildren()
 
     local buttonWidth = (self.width - UI_BORDER_SPACING * 4) / 3
 
-    self.btnLoad = ISButton:new(UI_BORDER_SPACING, y, buttonWidth, BUTTON_HGT, getText("IGUI_Load") or "Load", self,
-        AmmoLoaderUI.onButton)
+    self.btnLoad = ISButton:new(
+        UI_BORDER_SPACING, y, buttonWidth, BUTTON_HGT, getText("IGUI_Load") or "Load", self, AmmoLoaderUI.onButton
+    )
     self.btnLoad.internal = "LOAD"
     self.btnLoad:initialise()
     self.btnLoad:instantiate()
     self.btnLoad:enableAcceptColor()
     self:addChild(self.btnLoad)
 
-    self.btnPriorities = ISButton:new(self.btnLoad:getRight() + UI_BORDER_SPACING, y, buttonWidth, BUTTON_HGT,
-        getText("IGUI_AmmoLoader_Priorities"), self, AmmoLoaderUI.onButton)
+    self.btnPriorities = ISButton:new(
+        self.btnLoad:getRight() + UI_BORDER_SPACING, y, buttonWidth, BUTTON_HGT, getText("IGUI_AmmoLoader_Priorities"),
+        self, AmmoLoaderUI.onButton
+    )
     self.btnPriorities.internal = "PRIORITIES"
     self.btnPriorities:initialise()
     self.btnPriorities:instantiate()
     self.btnPriorities:setTooltip(getText("IGUI_AmmoLoader_PrioritiesTooltip"))
     self:addChild(self.btnPriorities)
 
-    self.btnClose = ISButton:new(self.btnPriorities:getRight() + UI_BORDER_SPACING, y, buttonWidth, BUTTON_HGT,
-        getText("UI_Close") or "Close", self, AmmoLoaderUI.onButton)
+    self.btnClose = ISButton:new(
+        self.btnPriorities:getRight() + UI_BORDER_SPACING, y, buttonWidth, BUTTON_HGT, getText("UI_Close") or "Close",
+        self, AmmoLoaderUI.onButton
+    )
     self.btnClose.internal = "CLOSE"
     self.btnClose:initialise()
     self.btnClose:instantiate()
@@ -548,12 +539,7 @@ function AmmoLoaderUI:getAvailableAmmoTypes(targetItem)
             local script = getScriptManager():FindItem(ammoTypeKey)
             local name = script and script:getDisplayName() or ammoTypeKey
             local tex = script and script:getNormalTexture() or nil
-            result[#result + 1] = {
-                ammoTypeKey = ammoTypeKey,
-                name = name,
-                count = count,
-                texture = tex
-            }
+            result[#result + 1] = { ammoTypeKey = ammoTypeKey, name = name, count = count, texture = tex }
         end
     else
         local defaultAmmoType = targetItem:getAmmoType()
@@ -563,12 +549,7 @@ function AmmoLoaderUI:getAvailableAmmoTypes(targetItem)
             local script = getScriptManager():FindItem(ammoTypeKey)
             local name = script and script:getDisplayName() or ammoTypeKey
             local tex = script and script:getNormalTexture() or nil
-            result[#result + 1] = {
-                ammoTypeKey = ammoTypeKey,
-                name = name,
-                count = count,
-                texture = tex
-            }
+            result[#result + 1] = { ammoTypeKey = ammoTypeKey, name = name, count = count, texture = tex }
         end
     end
 
@@ -603,8 +584,7 @@ function AmmoLoaderUI.doDrawAmmoItem(self, y, item, alt)
     local countWidth = getTextManager():MeasureStringX(UIFont.Small, countText)
     local countX = self.width - scrollbarWidth - countWidth - rightPadding
     local countColor = ammoData.count > 0 and { r = 0.5, g = 1, b = 0.5 } or { r = 1, g = 0.4, b = 0.4 }
-    self:drawText(countText, countX, textY, countColor.r, countColor.g, countColor.b, 1,
-        UIFont.Small)
+    self:drawText(countText, countX, textY, countColor.r, countColor.g, countColor.b, 1, UIFont.Small)
 
     local availableNameWidth = math.max(0, countX - textX - 6)
     local displayName = ammoData.name
@@ -709,9 +689,10 @@ function AmmoLoaderUI:performLoad()
     if not self.selectedAmmoType then return end
 
     ISInventoryPaneContextMenu.transferIfNeeded(self.player, targetItem)
-    ISInventoryPaneContextMenu.transferBullets(self.player, self.selectedAmmoType,
-        targetItem:getCurrentAmmoCount(),
-        targetItem:getCurrentAmmoCount() + self.transferAmount)
+    ISInventoryPaneContextMenu.transferBullets(
+        self.player, self.selectedAmmoType, targetItem:getCurrentAmmoCount(),
+        targetItem:getCurrentAmmoCount() + self.transferAmount
+    )
 
     if isFirearm(targetItem) then
         Ammo.AmmoProfileSetter(targetItem, self.selectedAmmoType)
@@ -719,7 +700,9 @@ function AmmoLoaderUI:performLoad()
         ISTimedActionQueue.add(ISReloadWeaponAction:new(self.player, targetItem, self.transferAmount))
     else
         Ammo.MagazineAmmoProfileSetter(targetItem, self.selectedAmmoType)
-        ISTimedActionQueue.add(ISLoadBulletsInMagazine:new(self.player, targetItem, self.transferAmount, self.transferAmount))
+        ISTimedActionQueue.add(
+            ISLoadBulletsInMagazine:new(self.player, targetItem, self.transferAmount, self.transferAmount)
+        )
     end
 
     self.ammoSlider:setValues(self.transferAmount, self.maxTransferAmount)
@@ -752,10 +735,13 @@ end
 -----------------------------------------------------------
 function AmmoLoaderUI:prerender()
     ISPanelJoypad.prerender(self)
-    self:drawRect(0, 0, self.width, self.height, self.backgroundColor.a, self.backgroundColor.r, self.backgroundColor.g,
-        self.backgroundColor.b)
-    self:drawRectBorder(0, 0, self.width, self.height, self.borderColor.a, self.borderColor.r, self.borderColor.g,
-        self.borderColor.b)
+    self:drawRect(
+        0, 0, self.width, self.height, self.backgroundColor.a, self.backgroundColor.r, self.backgroundColor.g,
+        self.backgroundColor.b
+    )
+    self:drawRectBorder(
+        0, 0, self.width, self.height, self.borderColor.a, self.borderColor.r, self.borderColor.g, self.borderColor.b
+    )
 end
 
 -----------------------------------------------------------

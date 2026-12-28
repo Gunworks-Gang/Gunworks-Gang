@@ -36,7 +36,6 @@ local function BroadcastWeaponSync(player, weapon)
     local syncArgs = {
         onlineID = player:getOnlineID(),
         itemId = weapon:getID(),
-        -- underbarrel model="host" mask (native packet is owner-only)
         ubMode = md.GW_UBMode == true or nil,
         ubModel = md.GW_UBModel,
         ubHostSprite = md.GW_UBHostSprite,
@@ -49,6 +48,7 @@ local function BroadcastWeaponSync(player, weapon)
 end
 
 
+--- syncHandWeaponFields only reaches the owner of the weapon, so other players get a command.
 function Server.OnClientCommand(module, command, player, args)
     if module ~= "SWMG" then return end
     if not player or not args then return end
@@ -95,21 +95,16 @@ function Server.OnClientCommand(module, command, player, args)
     elseif command == "syncWeapon" then
         local weapon = player:getInventory():getItemWithIDRecursiv(args.itemId)
         if not weapon or not instanceof(weapon, "HandWeapon") then return end
-        -- Apply modData server-side so syncHandWeaponFields broadcasts the current state
         local modData = weapon:getModData()
         if args.StockFolded ~= nil then modData.StockFolded = args.StockFolded end
         if args.BipodDeployed ~= nil then modData.BipodDeployed = args.BipodDeployed end
         if args.GW_BayonetDeployed ~= nil then modData.GW_BayonetDeployed = args.GW_BayonetDeployed end
-        -- Native packet: syncs all WeaponParts + stats + modData, triggers resetEquippedHandsModels on other clients
         syncHandWeaponFields(player, weapon)
-        -- Lua broadcast: needed for models-mode sprite changes not covered by the native packet
         local onlinePlayers = getOnlinePlayers()
         for i = 0, onlinePlayers:size() - 1 do
             sendServerCommand(onlinePlayers:get(i), "SWMG", "syncWeapon", args)
         end
     elseif command == "reloadSprite" then
-        -- Reload-animation framework: a client swapped a weapon sprite mid-reload; apply
-        -- it on the server (so syncHandWeaponFields broadcasts it) and relay to observers.
         local weapon = player:getInventory():getItemWithIDRecursiv(args.itemId)
         if not weapon or not instanceof(weapon, "HandWeapon") then return end
         if not args.sprite or args.sprite == "" then return end
@@ -125,22 +120,11 @@ function Server.OnClientCommand(module, command, player, args)
             })
         end
     elseif command == "reloadProp" then
-        -- Reload-animation framework: a reloading client hit a prop / part-transfer marker. The prop
-        -- is a real item, so only we may create it; the client is trusted for nothing but the intent.
         if not ReloadAnim.isPropEvent(args.event) then return end
 
-        -- NB: PerformingAction is NOT synced to the dedicated server for a remote player (its
-        -- IsoPlayer.update returns before the variable-carrying path), so we cannot gate on an active
-        -- reload here. Security instead rests on: the player holds the named registered gun, and the
-        -- value is in that gun's whitelist. The props are cosmetic, so "any time while holding the
-        -- gun" is an acceptable window.
         if args.event == ReloadAnim.PROP_SET_EVENT and (not args.value or args.value == "") then
             ReloadAnim.applyPropEvent(player, nil, args.event, "")
-            -- The engine's attached-item packet is a no-op on the local player, so the reloader must
-            -- attach/clear it themselves (the server's item is already synced to their inventory).
             sendServerCommand(player, "SWMG", "attachOwnerProp", {})
-            -- Observers attach the off-hand prop via the reloadProp relay (the engine packet is
-            -- proximity-limited), so relay the clear to them too or a distant observer keeps it.
             local onlinePlayers = getOnlinePlayers()
             for i = 0, onlinePlayers:size() - 1 do
                 sendServerCommand(onlinePlayers:get(i), "SWMG", "reloadProp", {
@@ -159,14 +143,10 @@ function Server.OnClientCommand(module, command, player, args)
 
         local handler = ReloadAnim.GetHandlerForGun(gun)
         if not handler then return end
-        -- the gun is passed so an attachToHand magazine (any magazine type this gun takes) is allowed
         if not ReloadAnim.isAllowedPropValue(handler, args.value, gun) then return end
 
         ReloadAnim.applyPropEvent(player, gun, args.event, args.value)
 
-        -- The engine's attached-item packet (GameCharacterAttachedItemPacket.processClient) ignores the
-        -- local player, so tell the reloader to attach the prop itself; the item the server created is
-        -- already synced to their inventory. Resolve the slot the event drove (right-hand vs off-hand).
         local propLocation = (args.event == ReloadAnim.PROP_SET_HAND_EVENT)
             and ReloadAnim.RELOAD_HAND_ATTACH_LOCATION
             or ReloadAnim.RELOAD_MAGAZINE_ATTACH_LOCATION
@@ -174,7 +154,6 @@ function Server.OnClientCommand(module, command, player, args)
         sendServerCommand(player, "SWMG", "attachOwnerProp",
             { itemId = propItem and propItem:getID() or nil, location = propLocation })
 
-        -- syncHandWeaponFields only reaches the weapon's owner, so relay the part side to everyone.
         local onlinePlayers = getOnlinePlayers()
         for i = 0, onlinePlayers:size() - 1 do
             sendServerCommand(onlinePlayers:get(i), "SWMG", "reloadProp", {
@@ -185,9 +164,6 @@ function Server.OnClientCommand(module, command, player, args)
             })
         end
     elseif command == "gwSetPart" then
-        -- Reload-animation framework: a reloading client hit a gwSetPart marker (a gun-side cosmetic
-        -- part swap). Same trust model as reloadProp: the swap is cosmetic (no item is created), so
-        -- security rests on the player holding the named gun and the value resolving to a WeaponPart.
         local gun = player:getPrimaryHandItem()
         if not instanceof(gun, "HandWeapon") then return end
         if args.gunId and gun:getID() ~= args.gunId then return end
@@ -195,7 +171,6 @@ function Server.OnClientCommand(module, command, player, args)
 
         ReloadAnim.applyPartSwapEvent(player, gun, args.partType, args.value)
 
-        -- syncHandWeaponFields only reaches the weapon's owner, so relay the swap to everyone.
         local onlinePlayers = getOnlinePlayers()
         for i = 0, onlinePlayers:size() - 1 do
             sendServerCommand(onlinePlayers:get(i), "SWMG", "gwSetPart", {
@@ -206,10 +181,6 @@ function Server.OnClientCommand(module, command, player, args)
             })
         end
     elseif command == "reconcileParts" then
-        -- Reload-animation framework: a client asks the server to reconcile its gun's persistent
-        -- cosmetic parts. The dedicated server has no per-player tick to self-reconcile, so the client
-        -- is the trigger; the server recomputes the desired parts from its OWN ammo count (never trusts
-        -- a client part list), applies them, syncs to the owner, and relays to observers.
         if player:getVariableString("PerformingAction") == "Reload" then return end
 
         local gun = player:getPrimaryHandItem()

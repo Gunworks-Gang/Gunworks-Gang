@@ -7,6 +7,7 @@ local MODE_MODDATA = "GW_BipodMode"
 
 local BipodSystemClient = {}
 
+--- Original values: Reach 0.75, Arc 45, MaxDrift 0.5.
 BipodSystemClient.Reach = 1
 BipodSystemClient.Step = 0.05
 BipodSystemClient.MinSurfaceHeight = 26
@@ -16,16 +17,9 @@ BipodSystemClient.Arc = 60
 BipodSystemClient.MaxDrift = 0.75
 BipodSystemClient.AnimVariable = "GunworksBipodDeployed"
 
-BipodSystemClient.MountType = {
-    LowWall = "LowWall",
-    Window  = "Window",
-    Surface = "Surface",
-}
+BipodSystemClient.MountType = { LowWall = "LowWall", Window = "Window", Surface = "Surface" }
 
-BipodSystemClient.Mode = {
-    Automatic = "Automatic",
-    Toggle    = "Toggle",
-}
+BipodSystemClient.Mode = { Automatic = "Automatic", Toggle = "Toggle" }
 BipodSystemClient.DefaultMode = BipodSystemClient.Mode.Automatic
 
 local MODE_MESSAGES = {
@@ -92,8 +86,8 @@ local function checkStep(fromSq, toSq)
     return nil
 end
 
---- Traces forward from the player and returns the first bipod mount in reach.
---- @return IsoObject|nil, string|nil  mount object and BipodSystemClient.MountType
+--- First mount in reach and its MountType.
+---@return IsoObject | nil, string | nil
 function BipodSystemClient.FindMountPoint(player)
     local current = player:getCurrentSquare()
     if not current then return nil end
@@ -142,13 +136,8 @@ local function getBipodWeapon(player)
 end
 
 local function canHoldStance(player)
-    return player:isAiming()
-        and not player:isPlayerMoving()
-        and not player:isDead()
-        and not player:getVehicle()
-        and not player:isSneaking()
-        and not player:isClimbing()
-        and not player:isOnFloor()
+    return player:isAiming() and not player:isPlayerMoving() and not player:isDead() and not player:getVehicle()
+        and not player:isSneaking() and not player:isClimbing() and not player:isOnFloor()
         and not player:isSitOnGround()
 end
 
@@ -222,7 +211,9 @@ local function followAim(player, stance)
     if math.abs(angleDelta(facing, stance.facing)) > BipodSystemClient.Arc then return false end
 
     local driftX, driftY = player:getX() - stance.lastX, player:getY() - stance.lastY
-    if driftX * driftX + driftY * driftY > BipodSystemClient.MaxDrift * BipodSystemClient.MaxDrift then return false end
+    if driftX * driftX + driftY * driftY > BipodSystemClient.MaxDrift * BipodSystemClient.MaxDrift then
+        return false
+    end
 
     local rad = math.rad(facing)
     local x = stance.pivotX - math.cos(rad) * BipodSystemClient.Standoff
@@ -247,11 +238,8 @@ local function onPlayerUpdate(player)
         return
     end
 
-    if player:getPrimaryHandItem() ~= stance.weapon
-        or not getBipodWeapon(player)
-        or not canHoldStance(player)
-        or not followAim(player, stance)
-    then
+    if player:getPrimaryHandItem() ~= stance.weapon or not getBipodWeapon(player)
+        or not canHoldStance(player) or not followAim(player, stance) then
         BipodSystemClient.ExitStance(player)
     end
 end
@@ -281,7 +269,6 @@ Events.OnPlayerUpdate.Add(onPlayerUpdate)
 Events.OnPlayerDeath.Add(onPlayerDeath)
 
 return BipodSystemClient
-
 
 -- DEFAULT ORIGINAL VALUES FOR MYSELF
 -- BipodSystemClient.Reach = 0.75
