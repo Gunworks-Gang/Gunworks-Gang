@@ -5,7 +5,6 @@ require("TimedActions/ISRackFirearm")
 local StackedMagazines = require("WeaponSystems/Utils/StackedMagazines")
 local Magazine = require("WeaponSystems/Utils/Magazine")
 local Animations = require("WeaponSystems/Utils/Animations")
----@class GunworksReloadAnim
 local ReloadAnim = require("WeaponSystems/Utils/ReloadAnim")
 require("WeaponSystems/ReloadAnim/Timing")
 require("WeaponSystems/ReloadAnim/Props")
@@ -69,7 +68,7 @@ end
 function ISStackedMagazine:update()
 end
 
---- The unload clip is done: the next side goes in with the load clip.
+--- The unload is done, the next side goes in.
 function ISStackedMagazine:beginLoadPhase()
     self.phase = PHASE_LOAD
     if not self._gwHandProp then
@@ -158,7 +157,6 @@ function ISStackedMagazine:animEvent(event, parameter)
     end
 end
 
--- Server timing: the group's unload / load durations with its own clips, the gun profile's with the gun's clips.
 ---@param group GunworksStackedGroup
 function ISStackedMagazine:getDurationsMs(group)
     local unloadSeconds, loadSeconds = nil, nil

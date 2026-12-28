@@ -58,7 +58,7 @@ end
 -------------------------------------------------
 SwapAttachmentContext = {}
 
-SwapAttachmentContext.callAction = function(player, weapon)
+SwapAttachmentContext.callAction = function (player, weapon)
     if not player or not weapon then return end
     if player:getPrimaryHandItem() ~= weapon then
         ISTimedActionQueue.add(ISEquipWeaponAction:new(player, weapon, 50, true, true))

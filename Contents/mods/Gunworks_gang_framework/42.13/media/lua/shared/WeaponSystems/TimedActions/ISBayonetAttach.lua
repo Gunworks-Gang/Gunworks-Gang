@@ -13,9 +13,8 @@ function ISBayonetAttach:isValid()
         return self.character:getInventory():containsID(self.weapon:getID())
             and self.character:getInventory():containsID(self.bayonetKnife:getID())
     end
-    return self.character:getPrimaryHandItem() == self.weapon and
-        self.bayonetKnife and
-        self.character:getInventory():contains(self.bayonetKnife)
+    return self.character:getPrimaryHandItem() == self.weapon and self.bayonetKnife
+        and self.character:getInventory():contains(self.bayonetKnife)
 end
 
 function ISBayonetAttach:start()
@@ -69,8 +68,7 @@ function ISBayonetRemove:isValid()
     if isClient() and self.weapon then
         return self.character:getInventory():containsID(self.weapon:getID())
     end
-    return self.character:getPrimaryHandItem() == self.weapon and
-        Bayonet.CanRemoveBayonet(self.weapon)
+    return self.character:getPrimaryHandItem() == self.weapon and Bayonet.CanRemoveBayonet(self.weapon)
 end
 
 function ISBayonetRemove:start()
@@ -112,11 +110,11 @@ function ISBayonetRemove:new(character, weapon)
 end
 
 -------------------------------------------------
--- Context Menu Helpers
+-- Context Menu
 -------------------------------------------------
 BayonetAttachmentContext = {}
 
-BayonetAttachmentContext.attachBayonet = function(player, weapon, bayonetKnife)
+BayonetAttachmentContext.attachBayonet = function (player, weapon, bayonetKnife)
     if not player or not weapon or not bayonetKnife then return end
     if player:getPrimaryHandItem() ~= weapon then
         ISTimedActionQueue.add(ISEquipWeaponAction:new(player, weapon, 50, true, true))
@@ -124,7 +122,7 @@ BayonetAttachmentContext.attachBayonet = function(player, weapon, bayonetKnife)
     ISTimedActionQueue.add(ISBayonetAttach:new(player, weapon, bayonetKnife))
 end
 
-BayonetAttachmentContext.removeBayonet = function(player, weapon)
+BayonetAttachmentContext.removeBayonet = function (player, weapon)
     if not player or not weapon then return end
     if player:getPrimaryHandItem() ~= weapon then
         ISTimedActionQueue.add(ISEquipWeaponAction:new(player, weapon, 50, true, true))

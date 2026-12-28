@@ -1,14 +1,14 @@
 require("TimedActions/ISBaseTimedAction")
 
-local Railing     = require("WeaponSystems/Utils/Railing")
+local Railing = require("WeaponSystems/Utils/Railing")
 local Underbarrel = require("WeaponSystems/Utils/Underbarrel")
-local Animations  = require("WeaponSystems/Utils/Animations")
-local StatsSync   = require("WeaponSystems/Utils/StatsSync")
+local Animations = require("WeaponSystems/Utils/Animations")
+local StatsSync = require("WeaponSystems/Utils/StatsSync")
 
 -------------------------------------------------
 -- Mount Accessory via Railing – Timed Action
 -------------------------------------------------
-ISRailingMount    = ISBaseTimedAction:derive("ISRailingMount")
+ISRailingMount = ISBaseTimedAction:derive("ISRailingMount")
 
 function ISRailingMount:isValid()
     if isClient() and self.weapon and self.accessoryItem then
@@ -116,11 +116,11 @@ function ISRailingUnmount:new(character, weapon, accessoryPart)
 end
 
 -------------------------------------------------
--- Context Menu Helpers
+-- Context Menu
 -------------------------------------------------
 RailingContext = {}
 
-RailingContext.mountAccessory = function(player, weapon, accessoryItem)
+RailingContext.mountAccessory = function (player, weapon, accessoryItem)
     if not player or not weapon or not accessoryItem then return end
     if player:getPrimaryHandItem() ~= weapon then
         ISTimedActionQueue.add(ISEquipWeaponAction:new(player, weapon, 50, true, true))
@@ -128,7 +128,7 @@ RailingContext.mountAccessory = function(player, weapon, accessoryItem)
     ISTimedActionQueue.add(ISRailingMount:new(player, weapon, accessoryItem))
 end
 
-RailingContext.unmountAccessory = function(player, weapon, accessoryPart)
+RailingContext.unmountAccessory = function (player, weapon, accessoryPart)
     if not player or not weapon or not accessoryPart then return end
     if player:getPrimaryHandItem() ~= weapon then
         ISTimedActionQueue.add(ISEquipWeaponAction:new(player, weapon, 50, true, true))

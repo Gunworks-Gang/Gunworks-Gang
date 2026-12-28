@@ -1,7 +1,7 @@
 require("TimedActions/ISBaseTimedAction")
 
-local Bayonet             = require("WeaponSystems/Utils/Bayonet")
-local Animations          = require("WeaponSystems/Utils/Animations")
+local Bayonet = require("WeaponSystems/Utils/Bayonet")
+local Animations = require("WeaponSystems/Utils/Animations")
 
 -------------------------------------------------
 -- Toggle Integrated Bayonet Timed Action
@@ -48,12 +48,12 @@ function ISToggleIntegratedBayonet:stop()
 end
 
 function ISToggleIntegratedBayonet:new(character, weapon, anim)
-    local o          = ISBaseTimedAction.new(self, character)
-    o.stopOnWalk     = false
-    o.stopOnRun      = true
-    o.maxTime        = 30
-    o.weapon         = weapon
-    o.animation      = anim
+    local o = ISBaseTimedAction.new(self, character)
+    o.stopOnWalk = false
+    o.stopOnRun = true
+    o.maxTime = 30
+    o.weapon = weapon
+    o.animation = anim
     o.useProgressBar = false
     return o
 end

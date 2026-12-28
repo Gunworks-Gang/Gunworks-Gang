@@ -53,11 +53,11 @@ function ISFoldStock:new(character, weapon, anim)
 end
 
 -------------------------------------------------
--- Context Menu Helper
+-- Context Menu
 -------------------------------------------------
 FoldStockContext = {}
 
-FoldStockContext.callAction = function(player, weapon)
+FoldStockContext.callAction = function (player, weapon)
     if not player or not weapon then return end
     if player:getPrimaryHandItem() ~= weapon then
         ISTimedActionQueue.add(ISEquipWeaponAction:new(player, weapon, 50, true, true))
