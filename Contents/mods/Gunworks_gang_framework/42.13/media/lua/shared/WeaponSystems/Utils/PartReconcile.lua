@@ -1,40 +1,18 @@
--- Gunworks: shared per-tick weapon-part reconcile scheduler.
---
--- Historically each weapon subsystem added its OWN Events.OnPlayerUpdate handler to keep a gun's
--- cosmetic parts in sync with its state (the reload flint + ensured parts, the double-barrel locks,
--- and more to come with the unified action system). That meant N independent per-tick passes with no
--- defined order between them -- which is exactly where "a part flickers for a frame" desync bugs breed.
---
--- This module replaces those with ONE ordered pass: each subsystem registers a provider, and a single
--- OnPlayerUpdate runs them in a fixed order for the local player. Providers keep full ownership of their
--- own logic (including any MP nudge / server authority); this module owns only the dispatch, the
--- ordering, per-provider fault isolation, and a boot-time conflict warning.
---
--- Providers MUST be idempotent (swap a part only when desired ~= current) -- they already are.
+-- Updates the gun parts in one pass per tick, in a fixed order.
 
 local PartReconcile = {}
 
----@class GunworksPartProvider
----@field id string
----@field order number
----@field fn fun(player: IsoPlayer)
----@field partTypes string[]|nil
-
----@type GunworksPartProvider[]
 local providers = {}
 
 local function sortByOrder()
     table.sort(providers, function(a, b) return a.order < b.order end)
 end
 
---- Register a per-tick part reconciler. `fn(player)` is invoked once per local-player tick in ascending
---- `order`. `partTypes` (optional) are the static PartType strings this provider owns; they are used
---- only by the boot-time conflict check. Re-registering the same `id` replaces it (reload-safe).
----@param id string
----@param order number
----@param fn fun(player: IsoPlayer)
----@param partTypes string[]|nil
----@return nil
+--- Lowest order first. partTypes is only used to warn about conflicts.
+---@param id        string
+---@param order     number
+---@param fn        fun(player: IsoPlayer)
+---@param partTypes string[] | nil
 function PartReconcile.register(id, order, fn, partTypes)
     if type(id) ~= "string" or type(fn) ~= "function" then
         return
@@ -51,7 +29,6 @@ function PartReconcile.register(id, order, fn, partTypes)
     sortByOrder()
 end
 
---- Introspection: the registered providers in run order (id + order). Handy for tests / debugging.
 ---@return { id: string, order: number }[]
 function PartReconcile.list()
     local out = {}
@@ -61,10 +38,8 @@ function PartReconcile.list()
     return out
 end
 
---- The single ordered pass. Each provider is isolated by pcall, so one bad tick on some odd weapon
---- cannot break the others -- or spam-error every gun (including mods that don't use the framework).
----@param player IsoPlayer|nil
----@return nil
+--- An error in one does not stop the rest.
+---@param player IsoPlayer | nil
 local function runProviders(player)
     if not player then
         return
@@ -74,9 +49,7 @@ local function runProviders(player)
     end
 end
 
--- Boot-time conflict detector: warn if two providers declare the SAME static PartType -- the one overlap
--- the ordered pass cannot resolve for you (they would fight over that part every tick). Dynamic per-gun
--- PartTypes (e.g. the reload flint, chosen per weapon) are not declared here and so are not checked.
+--- Warns when two providers use the same part type.
 local function checkConflicts()
     local owner = {}
     for i = 1, #providers do
@@ -97,9 +70,7 @@ local function checkConflicts()
     end
 end
 
--- The dedicated server fires no per-player tick (IsoPlayer.update returns before the OnPlayerUpdate
--- trigger on a server; see PartState.lua), so the pass is client / singleplayer only. Each subsystem
--- reconciles server-authoritatively through its own command path when running on the dedicated server.
+-- The dedicated server has no player tick.
 if not isServer() then
     Events.OnPlayerUpdate.Add(runProviders)
 end

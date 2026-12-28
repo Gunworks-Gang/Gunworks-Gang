@@ -24,9 +24,8 @@ end
 -- Registration API
 -------------------------------------------------
 
---- Register one or more weapons with one or more compatible speedloaders.
----@param weaponTypes string|string[]
----@param speedLoaderTypes string|string[]
+---@param weaponTypes      string | string[]
+---@param speedLoaderTypes string | string[]
 function SpeedLoader.RegisterWeapon(weaponTypes, speedLoaderTypes)
     local typeList = copyTypeList(speedLoaderTypes)
     if not weaponTypes or not typeList or #typeList == 0 then return end
@@ -47,13 +46,12 @@ function SpeedLoader.RegisterMultipleWeapons(entriesTable)
         SpeedLoader.RegisterWeapon(weaponType, speedLoaderTypes)
     end
 end
-
 -------------------------------------------------
 -- Query helpers
 -------------------------------------------------
 
 ---@param gun HandWeapon
----@return string[]|nil
+---@return string[] | nil
 function SpeedLoader.GetSpeedLoaderTypesForGun(gun)
     if not gun then return nil end
     return SpeedLoader.WeaponSpeedLoaders[gun:getFullType()]
@@ -67,7 +65,7 @@ function SpeedLoader.IsRegisteredGun(gun)
 end
 
 ---@param speedLoaderType string
----@param gun HandWeapon
+---@param gun             HandWeapon
 ---@return boolean
 function SpeedLoader.IsCompatibleTypeForGun(speedLoaderType, gun)
     if not speedLoaderType or not gun then return false end
@@ -85,8 +83,8 @@ function SpeedLoader.IsCompatibleTypeForGun(speedLoaderType, gun)
 end
 
 ---@param playerObj IsoPlayer
----@param gun HandWeapon
----@return InventoryItem|nil
+---@param gun       HandWeapon
+---@return InventoryItem | nil
 function SpeedLoader.GetBestSpeedLoaderForGun(playerObj, gun)
     local typeList = SpeedLoader.GetSpeedLoaderTypesForGun(gun)
     if not playerObj or not gun or not typeList or #typeList == 0 then return nil end
@@ -109,7 +107,6 @@ function SpeedLoader.GetBestSpeedLoaderForGun(playerObj, gun)
 
     return nil
 end
-
 -------------------------------------------------
 -- Transfer helpers
 -------------------------------------------------
@@ -131,7 +128,7 @@ local function appendBulletToGunAmmoList(gun, bulletType)
     ammoList[#ammoList + 1] = bulletType
 end
 
----@param gun HandWeapon
+---@param gun         HandWeapon
 ---@param speedLoader InventoryItem
 ---@return number
 function SpeedLoader.TransferAmmoToGun(gun, speedLoader)

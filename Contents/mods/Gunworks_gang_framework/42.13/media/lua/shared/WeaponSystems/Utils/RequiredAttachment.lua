@@ -2,21 +2,16 @@ local RequiredAttachment = {}
 
 -------------------------------------------------
 -- Registry: childFullType -> { parentFullType = true, ... }
--- A child attachment cannot be installed without its parent(s).
--- A parent attachment cannot be removed if any of its children are installed.
 -------------------------------------------------
 RequiredAttachment.Dependencies = {}
 
 -------------------------------------------------
 -- Registry: childFullType -> { parentFullType = true, ... }
--- At least one of these parents must be installed.
--- Used when variants can satisfy the same requirement.
 -------------------------------------------------
 RequiredAttachment.AnyDependencies = {}
 
 -------------------------------------------------
 -- Reverse lookup: parentFullType -> { childFullType = true, ... }
--- Used for quick lookup of all children dependent on a parent
 -------------------------------------------------
 RequiredAttachment.Dependents = {}
 
@@ -32,14 +27,10 @@ end
 -- Registration API
 -------------------------------------------------
 
---- Register one or more parent attachments required by a child.
---- @param childType string|string[]  e.g. "Base.Handguard" or { "Base.Handguard", "Base.RIS" }
---- @param parentTypes string|string[]|table
---- string: one required parent
---- string[]: any-of parents (default behavior for arrays)
---- table: { all = { ... }, any = { ... } } for explicit mixed rules
---- A parent entry can also be a weapon fullType: on that weapon the entry counts as installed,
---- e.g. { "MarzGuns.Picatinny_Rail_Down", "MarzGuns.M4A4" } lets an M4A4 (built-in rails) take the child bare.
+--- parentTypes is one parent, a list where any is enough, or { all = {...}, any = {...} }. A weapon can be a
+--- parent, and then it takes the child alone.
+---@param childType   string | string[]
+---@param parentTypes string | string[] | table
 function RequiredAttachment.RegisterRequired(childType, parentTypes)
     if not childType or not parentTypes then return end
 
@@ -85,8 +76,6 @@ function RequiredAttachment.RegisterRequired(childType, parentTypes)
                 end
             end
         else
-            -- Backward-compatible default for array input:
-            -- treat list entries as alternatives (any-of).
             for _, parentType in ipairs(parentTypes) do
                 anyParentsToAdd[#anyParentsToAdd + 1] = parentType
             end
@@ -97,7 +86,6 @@ function RequiredAttachment.RegisterRequired(childType, parentTypes)
         if parentType then
             RequiredAttachment.Dependencies[childType][parentType] = true
 
-            -- Add to reverse lookup
             if not RequiredAttachment.Dependents[parentType] then
                 RequiredAttachment.Dependents[parentType] = {}
             end
@@ -109,7 +97,6 @@ function RequiredAttachment.RegisterRequired(childType, parentTypes)
         if parentType then
             RequiredAttachment.AnyDependencies[childType][parentType] = true
 
-            -- Add to reverse lookup
             if not RequiredAttachment.Dependents[parentType] then
                 RequiredAttachment.Dependents[parentType] = {}
             end
@@ -125,8 +112,7 @@ function RequiredAttachment.RegisterRequired(childType, parentTypes)
     end
 end
 
---- Convenience function to register multiple children with the same parent(s)
---- @param entriesTable table  e.g. { ["Base.Handguard"] = "Base.Barrel", ["Base.RIS"] = { "Base.Barrel", "Base.Receiver" } }
+---@param entriesTable table
 function RequiredAttachment.RegisterMultipleDependencies(entriesTable)
     if not entriesTable then return end
 
@@ -136,12 +122,11 @@ function RequiredAttachment.RegisterMultipleDependencies(entriesTable)
 end
 
 -------------------------------------------------
--- Query API: Check if attachment has required parents installed
+-- Functions to check for parents
 -------------------------------------------------
 
---- Get all required parent fullTypes for a child attachment
---- @param childType string
---- @return table|nil  table of parent fullTypes, or nil if child has no dependencies
+---@param childType string
+---@return table | nil
 function RequiredAttachment.GetRequiredParents(childType)
     if not childType then return nil end
     local allParents = RequiredAttachment.Dependencies[childType]
@@ -177,30 +162,28 @@ function RequiredAttachment.GetRequiredParents(childType)
     return uniqueParents
 end
 
---- Check if a child attachment requires a specific parent
---- @param childType string
---- @param parentType string
---- @return boolean
+---@param childType  string
+---@param parentType string
+---@return boolean
 function RequiredAttachment.RequiresParent(childType, parentType)
     if not childType or not parentType then return false end
-    local inAll = RequiredAttachment.Dependencies[childType] and
-        RequiredAttachment.Dependencies[childType][parentType] == true
-    local inAny = RequiredAttachment.AnyDependencies[childType] and
-        RequiredAttachment.AnyDependencies[childType][parentType] == true
+    local inAll = RequiredAttachment.Dependencies[childType]
+        and RequiredAttachment.Dependencies[childType][parentType] == true
+    local inAny = RequiredAttachment.AnyDependencies[childType]
+        and RequiredAttachment.AnyDependencies[childType][parentType] == true
     return inAll or inAny
 end
 
---- Check if a child attachment has all its required parents installed on a weapon
---- @param weapon HandWeapon
---- @param childType string
---- @return boolean  true if all required parents are installed
+---@param weapon    HandWeapon
+---@param childType string
+---@return boolean
 function RequiredAttachment.HasAllRequiredParents(weapon, childType)
     if not weapon or not childType then return false end
 
     local requiredAll = RequiredAttachment.Dependencies[childType]
     local requiredAny = RequiredAttachment.AnyDependencies[childType]
 
-    if not requiredAll and not requiredAny then return true end -- No requirements = can install
+    if not requiredAll and not requiredAny then return true end
 
     local weaponType = weapon:getFullType()
 
@@ -230,13 +213,12 @@ function RequiredAttachment.HasAllRequiredParents(weapon, childType)
 end
 
 -------------------------------------------------
--- Query API: Check for installed children
+-- functions to check for children
 -------------------------------------------------
 
---- Get all installed children of a parent part on a weapon
---- @param weapon HandWeapon
---- @param parentType string
---- @return table|nil  table of { fullType, partType, part }, or nil if no children installed
+---@param weapon     HandWeapon
+---@param parentType string
+---@return table | nil
 function RequiredAttachment.GetInstalledChildren(weapon, parentType)
     if not weapon or not parentType then return nil end
 
@@ -264,18 +246,16 @@ function RequiredAttachment.GetInstalledChildren(weapon, parentType)
     return #installedChildren > 0 and installedChildren or nil
 end
 
---- Check if a parent has any installed children on the weapon
---- @param weapon HandWeapon
---- @param parentType string
---- @return boolean
+---@param weapon     HandWeapon
+---@param parentType string
+---@return boolean
 function RequiredAttachment.HasInstalledChildren(weapon, parentType)
     return RequiredAttachment.GetInstalledChildren(weapon, parentType) ~= nil
 end
 
---- Get all fullTypes of installed children for a parent
---- @param weapon HandWeapon
---- @param parentType string
---- @return table|nil  table of child fullTypes, or nil if none installed
+---@param weapon     HandWeapon
+---@param parentType string
+---@return table | nil
 function RequiredAttachment.GetInstalledChildrenTypes(weapon, parentType)
     local children = RequiredAttachment.GetInstalledChildren(weapon, parentType)
     if not children then return nil end
@@ -287,14 +267,9 @@ function RequiredAttachment.GetInstalledChildrenTypes(weapon, parentType)
     return childTypes
 end
 
--------------------------------------------------
--- Helper functions
--------------------------------------------------
-
---- Check if a specific part fullType is installed on the weapon
---- @param weapon HandWeapon
---- @param partFullType string
---- @return boolean
+---@param weapon       HandWeapon
+---@param partFullType string
+---@return boolean
 function RequiredAttachment.IsPartInstalledOnWeapon(weapon, partFullType)
     if not weapon or not partFullType then return false end
 
@@ -311,20 +286,18 @@ function RequiredAttachment.IsPartInstalledOnWeapon(weapon, partFullType)
     return false
 end
 
---- Check if a child can be installed (has all required parents)
---- @param weapon HandWeapon
---- @param childType string
---- @return boolean
+---@param weapon    HandWeapon
+---@param childType string
+---@return boolean
 function RequiredAttachment.CanInstallChild(weapon, childType)
     if not weapon or not childType then return true end
     return RequiredAttachment.HasAllRequiredParents(weapon, childType)
 end
 
---- Check if a parent can be removed (no installed child still needs it).
---- A child whose any-of list names this weapon keeps its requirement without the parent.
---- @param weapon HandWeapon
---- @param parentType string
---- @return boolean
+--- False while an installed part needs it.
+---@param weapon     HandWeapon
+---@param parentType string
+---@return boolean
 function RequiredAttachment.CanRemoveParent(weapon, parentType)
     if not weapon or not parentType then return true end
 
@@ -346,22 +319,19 @@ function RequiredAttachment.CanRemoveParent(weapon, parentType)
 end
 
 -------------------------------------------------
--- Validation functions for integration hooks
+-- Valids
 -------------------------------------------------
-
---- Check if attachment installation should be blocked due to missing required parent
---- @param weapon HandWeapon
---- @param attachmentType string
---- @return boolean  true if blocked, false if allowed
+---@param weapon         HandWeapon
+---@param attachmentType string
+---@return boolean
 function RequiredAttachment.IsInstallationBlocked(weapon, attachmentType)
     if not weapon or not attachmentType then return false end
     return not RequiredAttachment.CanInstallChild(weapon, attachmentType)
 end
 
---- Check if attachment removal should be blocked due to dependent children
---- @param weapon HandWeapon
---- @param attachmentType string
---- @return boolean  true if blocked, false if allowed
+---@param weapon         HandWeapon
+---@param attachmentType string
+---@return boolean
 function RequiredAttachment.IsRemovalBlocked(weapon, attachmentType)
     if not weapon or not attachmentType then return false end
     return not RequiredAttachment.CanRemoveParent(weapon, attachmentType)

@@ -4,26 +4,21 @@ local Magazine = {}
 
 -------------------------------------------------
 -- Table 1.a: Weapon -> Magazine Profile
--- Maps weapon fullType to a magazine profile name
 -------------------------------------------------
 Magazine.WeaponMagazineProfile = {}
 
 -------------------------------------------------
 -- Table 1.b: WeaponPart -> Magazine Profile
--- Maps a weapon-part fullType to a magazine profile name. When the part is
--- installed on a weapon this profile overrides the weapon's own (Table 1.a).
 -------------------------------------------------
 Magazine.WeaponPartMagazineProfile = {}
 
 -------------------------------------------------
 -- Table 2: Magazine Profiles
--- Maps profile name to an ordered list of magazine fullTypes
 -------------------------------------------------
 Magazine.MagazineProfiles = {}
 
 -------------------------------------------------
 -- Table 3: Magazine Profile Sets (reverse lookup)
--- Maps profile name to a set {[magFullType] = true} for O(1) membership checks
 -------------------------------------------------
 Magazine.ProfileMagazineSet = {}
 
@@ -31,9 +26,8 @@ Magazine.ProfileMagazineSet = {}
 -- Registration API
 -------------------------------------------------
 
---- Register one or more weapons to a magazine profile.
 ---@param profileName string
----@param weaponTypes string | string[] single fullType or array of fullTypes
+---@param weaponTypes string | string[]
 function Magazine.RegisterWeaponWithProfile(profileName, weaponTypes)
     if type(weaponTypes) == "string" then
         Magazine.WeaponMagazineProfile[weaponTypes] = profileName
@@ -52,9 +46,9 @@ function Magazine.RegisterMultipleWeaponsWithProfiles(entriesTable)
     end
 end
 
---- Register one or more weaponPart to a magazine profile.
+--- Replaces the profile of the gun while the part is installed.
 ---@param profileName    string
----@param weaponPartType string | string[] single fullType or array of fullTypes
+---@param weaponPartType string | string[]
 function Magazine.RegisterWeaponPartWithProfile(profileName, weaponPartType)
     if type(weaponPartType) == "string" then
         Magazine.WeaponPartMagazineProfile[weaponPartType] = profileName
@@ -73,10 +67,9 @@ function Magazine.RegisterMultipleWeaponPartsWithProfiles(entriesTable)
     end
 end
 
---- Register a new magazine profile or add magazine types to an existing one.
---- Duplicate magazine types are skipped so round-robin selection isn't skewed.
+--- Adds to the profile if it already exists.
 ---@param profileName   string
----@param magazineTypes string[] ordered list of magazine fullTypes
+---@param magazineTypes string[]
 function Magazine.RegisterMagazineProfile(profileName, magazineTypes)
     local list = Magazine.MagazineProfiles[profileName]
     if not list then
@@ -108,18 +101,12 @@ end
 -------------------------------------------------
 -- Query helpers
 -------------------------------------------------
-
---- Get the magazine profile name for a weapon part.
 ---@param weaponPart WeaponPart
 ---@return string | nil
 function Magazine.GetProfileForWeaponPart(weaponPart)
     return Magazine.WeaponPartMagazineProfile[weaponPart:getFullType()]
 end
 
---- Scan the weapon's installed parts for one registered with its own magazine
---- profile. An installed part's profile overrides the weapon's own profile, so a
---- magwell adapter / conversion part can change which magazines (and therefore
---- which ammo) the weapon accepts. The first registered part found wins.
 ---@param gun HandWeapon
 ---@return string | nil profileName
 ---@return WeaponPart | nil part
@@ -139,9 +126,6 @@ function Magazine.GetPartProfileForGun(gun)
     return nil
 end
 
---- Get the effective magazine profile name for a weapon. An installed weapon
---- part registered with its own profile takes priority over the weapon's own
---- WeaponMagazineProfile entry.
 ---@param gun HandWeapon
 ---@return string | nil
 function Magazine.GetProfileForGun(gun)
@@ -149,7 +133,6 @@ function Magazine.GetProfileForGun(gun)
     return Magazine.GetPartProfileForGun(gun) or Magazine.WeaponMagazineProfile[gun:getFullType()]
 end
 
---- Get the magazine type list for a weapon (part profile takes priority).
 ---@param gun HandWeapon
 ---@return string[] | nil
 function Magazine.GetMagazineTypesForGun(gun)
@@ -157,7 +140,6 @@ function Magazine.GetMagazineTypesForGun(gun)
     return profile and Magazine.MagazineProfiles[profile]
 end
 
---- Check if a magazine type belongs to a given profile.
 ---@param magType     string
 ---@param profileName string
 ---@return boolean
@@ -166,13 +148,6 @@ function Magazine.IsMagazineInProfile(magType, profileName)
     return set and set[magType] or false
 end
 
--------------------------------------------------
--- Predicate & comparator for getBestEvalArgRecurse
--------------------------------------------------
-
---- Predicate: returns true if the item is a magazine in the given profile set.
---- The set is resolved once by the caller (part profile takes priority) and
---- passed straight through, so this runs cheaply per inventory item.
 ---@param item       InventoryItem
 ---@param profileSet table<string, boolean>
 ---@return boolean
@@ -180,16 +155,14 @@ function Magazine.predicateInProfile(item, profileSet)
     return profileSet and profileSet[item:getFullType()] or false
 end
 
---- Comparator: higher ammo count = better.
 ---@param a InventoryItem
 ---@param b InventoryItem
 ---@return number
 function Magazine.compareAmmoCount(a, b)
     return a:getCurrentAmmoCount() - b:getCurrentAmmoCount()
 end
-
 -------------------------------------------------
--- Magazine operations
+-- Magazine ops
 -------------------------------------------------
 
 function Magazine.reloadMagazine(playerObj, magazine)
@@ -305,17 +278,8 @@ end
 
 ---------------------------------------------------------------
 -- Visual Magazine System
---
--- Driven by a single anim event that modders place in AnimSet XMLs:
---   InsertMag – hand is near the magazine well
---
--- On insert (reload):  attaches the visual Clip part to the weapon.
--- On eject (unload):   detaches the visual Clip part from the weapon.
--- On stop/complete the weapon's visual Clip part is synced to the
--- actual clip state and the weapon is re-synced for MP.
+-- ensure model of mag matches loaded mag
 ---------------------------------------------------------------
-
--- Sync the weapon's visual magazine part to its logical clip state.
 function Magazine.manageMagazineAttachment(weapon, magTypeOverride)
     if not weapon then return end
     local magType = magTypeOverride or weapon:getMagazineType()
@@ -341,7 +305,7 @@ function Magazine.manageMagazineAttachment(weapon, magTypeOverride)
     end
 end
 
--- Force-attach the visual Clip part on the weapon model (ignores clip state).
+--- Called by the InsertMag animation event.
 function Magazine.attachMagazineVisual(weapon, magTypeOverride)
     if not weapon then return end
     local magType = magTypeOverride or weapon:getMagazineType()
@@ -358,7 +322,7 @@ function Magazine.attachMagazineVisual(weapon, magTypeOverride)
     end
 end
 
--- Force-detach the visual Clip part from the weapon model (ignores clip state).
+--- Only the model, the magazine stays loaded.
 function Magazine.detachMagazineVisual(weapon)
     if not weapon then return end
     local clipPart = weapon:getWeaponPart("Clip") or weapon:getWeaponPart("Magazine")

@@ -3,36 +3,30 @@ local Ammo = require("WeaponSystems/Utils/Ammo")
 
 ---@class GunworksStackedGroup
 ---@field name           string
----@field magazines      string[]     one item fullType per side, side 1 first
----@field animation      string | nil WeaponReloadType of the flip's unload and load nodes; nil plays the gun's own
----@field unloadDuration number | nil server timing of that unload clip, in seconds
----@field loadDuration   number | nil server timing of that load clip, in seconds
----@field capacity       number | nil rounds per side, resolved on first use
+---@field magazines      string[]     one per side, in order
+---@field animation      string | nil WeaponReloadType of the flip
+---@field unloadDuration number | nil seconds
+---@field loadDuration   number | nil seconds
+---@field capacity       number | nil
 
 ---@class GunworksStackedPack
 ---@field group  GunworksStackedGroup
----@field side   integer                  the side that goes into the well
+---@field side   integer
 ---@field rounds integer[]
 ---@field lists  table<integer, string[]>
 
----@class GunworksStackedMagazines
 local StackedMagazines = {}
 
 StackedMagazines.STATE_KEY = "GW_Stacked"
 
---- Anim variable the flip sets to the side going in ("1", "2", ...): a pack moves one way to seat side 2 and the
---- other way back to side 1, so the load nodes tell the two apart.
+--- Side going in, because each one moves in a different direction.
 StackedMagazines.SIDE_VARIABLE = "GunworksStackedSide"
 
---- Anim variable the flip sets to the group's animation. Gunworks keeps WeaponReloadType on the gun's reload profile
---- during every reload (ReloadAnim/Sync.lua, for multiplayer observers too); while this is set it keeps it here.
+--- While set, Sync.lua plays the flip instead of the reload.
 StackedMagazines.ANIM_VARIABLE = "GunworksStackedReload"
 
----@type table<string, GunworksStackedGroup>
 StackedMagazines.Groups = {}
 
--- Magazine fullType -> { group, side }
----@type table<string, { group: GunworksStackedGroup, side: integer }>
 StackedMagazines.Sides = {}
 
 local warned = {}
@@ -45,11 +39,6 @@ local function warnOnce(message)
     print("[Gunworks/StackedMagazines] " .. message)
 end
 
--------------------------------------------------
--- Registration
--------------------------------------------------
-
---- Register (or replace) a stacked magazine group.
 ---@param name       string
 ---@param definition { magazines: string[], animation: string | nil, unloadDuration: number | nil, loadDuration: number | nil }
 function StackedMagazines.RegisterMagazines(name, definition)
@@ -108,7 +97,6 @@ function StackedMagazines.IsStackedMagazine(item)
     return item ~= nil and StackedMagazines.Sides[item:getFullType()] ~= nil
 end
 
---- Rounds one side holds.
 ---@param group GunworksStackedGroup
 ---@return integer
 function StackedMagazines.GetSideCapacity(group)
@@ -119,14 +107,13 @@ function StackedMagazines.GetSideCapacity(group)
     return group.capacity
 end
 
---- Is a stacked pack in this gun's well? True for a pack inserted before this system too (no split yet).
 ---@param gun HandWeapon
 ---@return boolean
 function StackedMagazines.IsInGun(gun)
     return gun:isContainsClip() and StackedMagazines.Sides[gun:getMagazineType()] ~= nil
 end
 
---- The split of the pack in the gun, or nil when there is no pack or it was never split.
+--- Nil without a pack, or if it was never split.
 ---@param gun HandWeapon
 ---@return table | nil state
 ---@return GunworksStackedGroup | nil group
@@ -145,8 +132,7 @@ function StackedMagazines.GetGunState(gun)
     return state, group
 end
 
---- The item type of the side in the well. Read from the split, which reaches a client with the weapon sync; the
---- client's own getMagazineType() only follows on the next equip.
+--- getMagazineType() only updates on the client after the next equip.
 ---@param gun HandWeapon
 ---@return string | nil
 function StackedMagazines.GetWellType(gun)
@@ -157,7 +143,6 @@ function StackedMagazines.GetWellType(gun)
     return gun:getMagazineType()
 end
 
---- The next side after the one in the well that has rounds, in clamp order.
 ---@param state table
 ---@param group GunworksStackedGroup
 ---@return integer | nil
@@ -172,7 +157,6 @@ function StackedMagazines.GetNextSide(state, group)
     return nil
 end
 
---- What a flip of this gun would seat: the side, its rounds and its item type.
 ---@param gun HandWeapon
 ---@return integer | nil side
 ---@return integer rounds
@@ -189,7 +173,6 @@ function StackedMagazines.PeekNextSide(gun)
     return side, tonumber(state.rounds[side]) or 0, group.magazines[side]
 end
 
---- Rounds waiting on the sides that are not in the well.
 ---@param gun HandWeapon
 ---@return integer
 function StackedMagazines.GetReserveRounds(gun)
@@ -206,7 +189,6 @@ function StackedMagazines.GetReserveRounds(gun)
     return total
 end
 
---- The WeaponReloadType of the flip nodes for the pack in the gun (nil plays the gun's own unload, then its load).
 ---@param gun HandWeapon
 ---@return string | nil
 function StackedMagazines.GetAnimation(gun)
@@ -238,7 +220,7 @@ local function defaultRound(item)
     return ammoType and ammoType:getItemKey() or nil
 end
 
--- A list that names `count` rounds: rounds it does not name sit at the bottom and get `filler`.
+--- The missing rounds go at the bottom.
 ---@param list   string[] | nil
 ---@param count  integer
 ---@param filler string | nil
@@ -294,7 +276,7 @@ local function firstLoadedSide(rounds)
     return nil
 end
 
---- Split a stacked magazine item into its sides and pick the side to seat. Nil for any other item.
+--- Nil for normal magazines.
 ---@param magazine InventoryItem
 ---@return GunworksStackedPack | nil
 function StackedMagazines.ReadPack(magazine)
@@ -358,7 +340,6 @@ function StackedMagazines.ReadPack(magazine)
     return { group = group, side = firstLoadedSide(rounds) or 1, rounds = rounds, lists = lists }
 end
 
---- The item type the pack goes in as (the side its insert seats), or nil for any other item.
 ---@param magazine InventoryItem
 ---@return string | nil
 function StackedMagazines.GetSeatedType(magazine)
@@ -366,7 +347,6 @@ function StackedMagazines.GetSeatedType(magazine)
     return pack and pack.group.magazines[pack.side] or nil
 end
 
---- Write a split onto a magazine item: its count, its sides and one AmmoList in side order.
 ---@param magazine InventoryItem
 ---@param group    GunworksStackedGroup
 ---@param rounds   integer[]
@@ -422,8 +402,7 @@ local function setWellSide(gun, group, side)
     gun:setMaxAmmo(StackedMagazines.GetSideCapacity(group))
 end
 
---- The insert is about to load this pack: the item now holds only the side that goes in, and the gun keeps the
---- other sides. Returns what undoes it when the insert does not happen.
+--- Leaves one side on the item and the rest on the gun.
 ---@param gun      HandWeapon
 ---@param magazine InventoryItem
 ---@param pack     GunworksStackedPack
@@ -464,14 +443,12 @@ function StackedMagazines.UndoPresentSide(gun, magazine, undo)
     gun:getModData()[StackedMagazines.STATE_KEY] = undo.gunState
 end
 
---- The pack is in: the gun takes the side's item type and capacity.
 ---@param gun  HandWeapon
 ---@param pack GunworksStackedPack
 function StackedMagazines.SeatPack(gun, pack)
     setWellSide(gun, pack.group, pack.side)
 end
 
---- A magazine that is not a pack went in: forget the split of a pack that left without this system.
 ---@param gun HandWeapon
 function StackedMagazines.ForgetGunState(gun)
     local modData = gun:getModData()
@@ -480,7 +457,6 @@ function StackedMagazines.ForgetGunState(gun)
     end
 end
 
--- The gun's AmmoList without its chambered round, and that round.
 ---@param gun HandWeapon
 ---@return string[] | nil list
 ---@return string | nil chambered
@@ -493,7 +469,7 @@ local function splitChamber(gun)
     return copyList(list), chambered
 end
 
---- Flip the next loaded side into the well. The chambered round stays.
+--- The chambered round stays in the gun.
 ---@param character IsoGameCharacter
 ---@param gun       HandWeapon
 ---@return boolean flipped
@@ -534,8 +510,7 @@ function StackedMagazines.FlipSides(character, gun)
     return true
 end
 
---- Take the whole pack out of the gun as a new item of the group's first type (not added anywhere). The chambered
---- round stays. A pack inserted before this system (no split) comes out whole and splits on its next insert.
+--- The new item is not in any inventory yet.
 ---@param gun HandWeapon
 ---@return InventoryItem | nil
 function StackedMagazines.TakePack(gun)
@@ -572,7 +547,6 @@ function StackedMagazines.TakePack(gun)
     return pack
 end
 
---- Eject the pack into the character's inventory (ISEjectMagazine).
 ---@param character IsoGameCharacter
 ---@param gun       HandWeapon
 ---@return InventoryItem | nil
@@ -589,8 +563,7 @@ function StackedMagazines.EjectPack(character, gun)
     return pack
 end
 
---- Keep the gun's capacity at one side while a split pack is in (Magazine.RestoreMagazineType resets it to the
---- item's MaxAmmo).
+--- RestoreMagazineType sets the capacity of the whole pack.
 ---@param gun HandWeapon
 function StackedMagazines.ApplySideCapacity(gun)
     local state, group = StackedMagazines.GetGunState(gun)
@@ -617,9 +590,7 @@ local function isFlipQueued(playerObj, gun)
     return false
 end
 
---- Flip whenever another side has rounds, even when the side in the well is full. A second press while a flip is
---- queued does nothing (it would flip straight back). False leaves the reload to the normal magazine swap (no split
---- pack, or every other side is empty), which takes the pack out and inserts the best magazine like any other.
+--- False when a normal reload should happen.
 ---@param playerObj IsoPlayer
 ---@param gun       HandWeapon
 ---@return boolean handled

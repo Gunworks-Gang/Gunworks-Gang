@@ -18,49 +18,49 @@ end
 -- Modders can extend this table to support custom weapon stats.
 -------------------------------------------------
 StatsFactory.Registry = {
-    AimingPerkCritModifier       = { get = "getAimingPerkCritModifier", set = "setAimingPerkCritModifier" },
-    AimingPerkHitChanceModifier  = { get = "getAimingPerkHitChanceModifier", set = "setAimingPerkHitChanceModifier" },
-    AimingPerkMinAngleModifier   = { get = "getAimingPerkMinAngleModifier", set = "setAimingPerkMinAngleModifier" },
-    AimingPerkRangeModifier      = { get = "getAimingPerkRangeModifier", set = "setAimingPerkRangeModifier" },
-    AimingTime                   = { get = "getAimingTime", set = "setAimingTime" },
-    Condition                    = { get = "getCondition", set = "setCondition" },
-    CritDmgMultiplier            = { get = "getCriticalDamageMultiplier", set = "setCriticalDamageMultiplier" },
-    CriticalChance               = { get = "getCriticalChance", set = "setCriticalChance" },
-    DoorDamage                   = { get = "getDoorDamage", set = "setDoorDamage" },
-    HitChance                    = { get = "getHitChance", set = "setHitChance" },
-    JamGunChance                 = { get = "getJamGunChance", set = "setJamGunChance" },
-    MaxAmmo                      = { get = "getMaxAmmo", set = "setMaxAmmo" },
-    MaxDamage                    = { get = "getMaxDamage", set = "setMaxDamage" },
-    MaxHitCount                  = { get = "getMaxHitCount", set = "setMaxHitCount" },
-    MaxRange                     = { get = "getMaxRange", set = "setMaxRange" },
-    MaxSightRange                = { get = "getMaxSightRange", set = "setMaxSightRange" },
-    MinDamage                    = { get = "getMinDamage", set = "setMinDamage" },
-    MinRange                     = { get = "getMinRange", set = "setMinRange" },
-    MinSightRange                = { get = "getMinSightRange", set = "setMinSightRange" },
-    MuzzleFlashModelKey          = { get = "getMuzzleFlashModelKey", set = "setMuzzleFlashModelKey" },
-    ProjectileCount              = { get = "getProjectileCount", set = "setProjectileCount" },
-    ProjectileSpread             = { get = "getProjectileSpread", set = "setProjectileSpread" },
-    ProjectileWeightCenter       = { get = "getProjectileWeightCenter", set = "setProjectileWeightCenter" },
-    ReloadTime                   = { get = "getReloadTime", set = "setReloadTime" },
-    SoundRadius                  = { get = "getSoundRadius", set = "setSoundRadius" },
-    SoundVolume                  = { get = "getSoundVolume", set = "setSoundVolume" },
-    ToHitModifier                = { get = "getToHitModifier", set = "setToHitModifier" },
-    SwingTime                    = { get = "getSwingTime", set = "setSwingTime" },
-    MinAngle                     = { get = "getMinAngle", set = "setMinAngle" },
-    KnockdownMod                 = { get = "getKnockdownMod", set = "setKnockdownMod" },
-    RecoilDelay                  = { get = "getRecoilDelay", set = "setRecoilDelay" },
-    ConditionMax                 = { get = "getConditionMax", set = "setConditionMax" },
-    SplatNumber                  = { get = "getSplatNumber", set = "setSplatNumber" },
-    ConditionLowerChanceOneIn    = { get = "getConditionLowerChance", set = "setConditionLowerChance" },
-    PushBackMod                  = { get = "getPushBackMod", set = "setPushBackMod" },
-    MaxAngle                     = { get = "getMaxAngle", set = "setMaxAngle" },
-    ClipSize                     = { get = "getClipSize", set = "setClipSize" },
-    MinRangeRanged               = { get = "getMinRangeRanged", set = "setMinRangeRanged" },
-    BaseSpeed                    = { get = "getBaseSpeed", set = "setBaseSpeed" },
-    UseEndurance                 = { get = "isUseEndurance", set = "setUseEndurance" },
-    EnduranceMod                 = { get = "getEnduranceMod", set = "setEnduranceMod" },
-    SoundGain                    = { get = "getSoundGain", set = "setSoundGain" },
-    TreeDamage                   = { get = "getTreeDamage", set = "setTreeDamage" },
+    AimingPerkCritModifier      = { get = "getAimingPerkCritModifier", set = "setAimingPerkCritModifier" },
+    AimingPerkHitChanceModifier = { get = "getAimingPerkHitChanceModifier", set = "setAimingPerkHitChanceModifier" },
+    AimingPerkMinAngleModifier  = { get = "getAimingPerkMinAngleModifier", set = "setAimingPerkMinAngleModifier" },
+    AimingPerkRangeModifier     = { get = "getAimingPerkRangeModifier", set = "setAimingPerkRangeModifier" },
+    AimingTime                  = { get = "getAimingTime", set = "setAimingTime" },
+    Condition                   = { get = "getCondition", set = "setCondition" },
+    CritDmgMultiplier           = { get = "getCriticalDamageMultiplier", set = "setCriticalDamageMultiplier" },
+    CriticalChance              = { get = "getCriticalChance", set = "setCriticalChance" },
+    DoorDamage                  = { get = "getDoorDamage", set = "setDoorDamage" },
+    HitChance                   = { get = "getHitChance", set = "setHitChance" },
+    JamGunChance                = { get = "getJamGunChance", set = "setJamGunChance" },
+    MaxAmmo                     = { get = "getMaxAmmo", set = "setMaxAmmo" },
+    MaxDamage                   = { get = "getMaxDamage", set = "setMaxDamage" },
+    MaxHitCount                 = { get = "getMaxHitCount", set = "setMaxHitCount" },
+    MaxRange                    = { get = "getMaxRange", set = "setMaxRange" },
+    MaxSightRange               = { get = "getMaxSightRange", set = "setMaxSightRange" },
+    MinDamage                   = { get = "getMinDamage", set = "setMinDamage" },
+    MinRange                    = { get = "getMinRange", set = "setMinRange" },
+    MinSightRange               = { get = "getMinSightRange", set = "setMinSightRange" },
+    MuzzleFlashModelKey         = { get = "getMuzzleFlashModelKey", set = "setMuzzleFlashModelKey" },
+    ProjectileCount             = { get = "getProjectileCount", set = "setProjectileCount" },
+    ProjectileSpread            = { get = "getProjectileSpread", set = "setProjectileSpread" },
+    ProjectileWeightCenter      = { get = "getProjectileWeightCenter", set = "setProjectileWeightCenter" },
+    ReloadTime                  = { get = "getReloadTime", set = "setReloadTime" },
+    SoundRadius                 = { get = "getSoundRadius", set = "setSoundRadius" },
+    SoundVolume                 = { get = "getSoundVolume", set = "setSoundVolume" },
+    ToHitModifier               = { get = "getToHitModifier", set = "setToHitModifier" },
+    SwingTime                   = { get = "getSwingTime", set = "setSwingTime" },
+    MinAngle                    = { get = "getMinAngle", set = "setMinAngle" },
+    KnockdownMod                = { get = "getKnockdownMod", set = "setKnockdownMod" },
+    RecoilDelay                 = { get = "getRecoilDelay", set = "setRecoilDelay" },
+    ConditionMax                = { get = "getConditionMax", set = "setConditionMax" },
+    SplatNumber                 = { get = "getSplatNumber", set = "setSplatNumber" },
+    ConditionLowerChanceOneIn   = { get = "getConditionLowerChance", set = "setConditionLowerChance" },
+    PushBackMod                 = { get = "getPushBackMod", set = "setPushBackMod" },
+    MaxAngle                    = { get = "getMaxAngle", set = "setMaxAngle" },
+    ClipSize                    = { get = "getClipSize", set = "setClipSize" },
+    MinRangeRanged              = { get = "getMinRangeRanged", set = "setMinRangeRanged" },
+    BaseSpeed                   = { get = "getBaseSpeed", set = "setBaseSpeed" },
+    UseEndurance                = { get = "isUseEndurance", set = "setUseEndurance" },
+    EnduranceMod                = { get = "getEnduranceMod", set = "setEnduranceMod" },
+    SoundGain                   = { get = "getSoundGain", set = "setSoundGain" },
+    TreeDamage                  = { get = "getTreeDamage", set = "setTreeDamage" },
 
     RackAfterShot                = { get = "isRackAfterShoot", set = "setRackAfterShoot" },
     PiercingBullets              = { get = "isPiercingBullets", set = "setPiercingBullets" },
@@ -71,41 +71,37 @@ StatsFactory.Registry = {
     MultipleHitConditionAffected = { get = "isMultipleHitConditionAffected", set = "setMultipleHitConditionAffected" },
     WeaponSprite                 = { get = "getWeaponSprite", set = "setWeaponSprite" },
 
-    AmmoType                     = { get = "getAmmoType", set = "setAmmoType" },
-    MagazineType                 = { get = "getMagazineType", set = "setMagazineType" },
-    WeaponReloadType             = { get = "getWeaponReloadType", set = "setWeaponReloadType" },
-    FireMode                     = { get = "getFireMode", set = "setFireMode" },
-    FireModePossibilities        = { get = "getFireModePossibilities", set = "setFireModePossibilities" },
-    HaveChamber                  = { get = "haveChamber", set = "setHaveChamber" },
-    RoundChambered               = { get = "isRoundChambered", set = "setRoundChambered" },
-    ContainsClip                 = { get = "isContainsClip", set = "setContainsClip" },
-    CurrentAmmoCount             = { get = "getCurrentAmmoCount", set = "setCurrentAmmoCount" },
-    SpentRoundChambered          = { get = "isSpentRoundChambered", set = "setSpentRoundChambered" },
-    SpentRoundCount              = { get = "getSpentRoundCount", set = "setSpentRoundCount" },
-    Jammed                       = { get = "isJammed", set = "setJammed" },
+    AmmoType              = { get = "getAmmoType", set = "setAmmoType" },
+    MagazineType          = { get = "getMagazineType", set = "setMagazineType" },
+    WeaponReloadType      = { get = "getWeaponReloadType", set = "setWeaponReloadType" },
+    FireMode              = { get = "getFireMode", set = "setFireMode" },
+    FireModePossibilities = { get = "getFireModePossibilities", set = "setFireModePossibilities" },
+    HaveChamber           = { get = "haveChamber", set = "setHaveChamber" },
+    RoundChambered        = { get = "isRoundChambered", set = "setRoundChambered" },
+    ContainsClip          = { get = "isContainsClip", set = "setContainsClip" },
+    CurrentAmmoCount      = { get = "getCurrentAmmoCount", set = "setCurrentAmmoCount" },
+    SpentRoundChambered   = { get = "isSpentRoundChambered", set = "setSpentRoundChambered" },
+    SpentRoundCount       = { get = "getSpentRoundCount", set = "setSpentRoundCount" },
+    Jammed                = { get = "isJammed", set = "setJammed" },
 
-    SwingSound                   = { get = "getSwingSound", set = "setSwingSound" },
-    ClickSound                   = { get = "getClickSound", set = "setClickSound" },
-    RackSound                    = { get = "getRackSound", set = "setRackSound" },
-    BreakSound                   = { get = "getBreakSound", set = "setBreakSound" },
-    ShellFallSound               = { get = "getShellFallSound", set = "setShellFallSound" },
-    ImpactSound                  = { get = "getImpactSound", set = "setImpactSound" },
-    DoorHitSound                 = { get = "getDoorHitSound", set = "setDoorHitSound" },
-    HitFloorSound                = { get = "getHitFloorSound", set = "setHitFloorSound" },
-    BulletOutSound               = { get = "getBulletOutSound", set = "setBulletOutSound" },
-
+    SwingSound     = { get = "getSwingSound", set = "setSwingSound" },
+    ClickSound     = { get = "getClickSound", set = "setClickSound" },
+    RackSound      = { get = "getRackSound", set = "setRackSound" },
+    BreakSound     = { get = "getBreakSound", set = "setBreakSound" },
+    ShellFallSound = { get = "getShellFallSound", set = "setShellFallSound" },
+    ImpactSound    = { get = "getImpactSound", set = "setImpactSound" },
+    DoorHitSound   = { get = "getDoorHitSound", set = "setDoorHitSound" },
+    HitFloorSound  = { get = "getHitFloorSound", set = "setHitFloorSound" },
+    BulletOutSound = { get = "getBulletOutSound", set = "setBulletOutSound" },
 }
 
 -------------------------------------------------
 -- Snapshot / Apply
 -------------------------------------------------
 
---- Capture stat values from a weapon.
---- Pass an array of stat names to snapshot only those, or nil for all.
---- The snapshot stores a _keys array so Apply knows which stats to set,
---- even when some values are nil (Lua tables drop nil entries).
----@param weapon userdata
----@param statNames string[]|nil
+--- _keys is needed because tables do not keep nil values.
+---@param weapon    userdata
+---@param statNames string[] | nil
 ---@return table snapshot
 function StatsFactory.Snapshot(weapon, statNames)
     local snap = {}
@@ -128,8 +124,7 @@ function StatsFactory.Snapshot(weapon, statNames)
     return snap
 end
 
---- Apply snapshot values onto a weapon.
----@param weapon userdata
+---@param weapon   userdata
 ---@param snapshot table
 function StatsFactory.Apply(weapon, snapshot)
     local keys = snapshot._keys
@@ -154,41 +149,40 @@ end
 -- Modifier helpers
 -------------------------------------------------
 
---- Additive modifier: current + offset
+--- Adds the offset.
 function StatsFactory.Adjust(statName, offset)
     local reg = StatsFactory.Registry[statName]
-    return function(weapon, base)
+    return function (weapon, base)
         weapon[reg.set](weapon, weapon[reg.get](weapon) + offset)
     end
 end
 
---- Absolute setter: sets exact value
+--- Sets the exact value.
 function StatsFactory.Set(statName, value)
     local reg = StatsFactory.Registry[statName]
-    return function(weapon, base)
+    return function (weapon, base)
         weapon[reg.set](weapon, patchTable(value))
     end
 end
 
---- Multiplicative modifier: current * factor
+--- Multiplies by the factor.
 function StatsFactory.Multiply(statName, factor)
     local reg = StatsFactory.Registry[statName]
-    return function(weapon, base)
+    return function (weapon, base)
         weapon[reg.set](weapon, weapon[reg.get](weapon) * factor)
     end
 end
 
---- Apply an array of modifier functions to a weapon
+--- Runs each modifier on the weapon.
 function StatsFactory.ApplyModifiers(weapon, baseStats, modifiers)
     for _, modifier in ipairs(modifiers) do
         modifier(weapon, baseStats)
     end
 end
 
---- Restore specific stats back to their shadow-copy base values.
----@param weapon userdata
----@param baseStats userdata  shadow copy from GetBaseStatsWithAttachments
----@param statSet table  { StatName = true, ... } set of stat names to restore
+---@param weapon    userdata
+---@param baseStats userdata
+---@param statSet   table
 function StatsFactory.RestoreStats(weapon, baseStats, statSet)
     for name in pairs(statSet) do
         local reg = StatsFactory.Registry[name]
@@ -199,18 +193,14 @@ function StatsFactory.RestoreStats(weapon, baseStats, statSet)
 end
 
 -------------------------------------------------
--- Modifier Layer System
--- Each subsystem (ammo, bipod, etc.) registers a layer along with
--- a restoreStats set declaring which stats it may modify.
--- ReapplyAllModifiers only restores stats from active layers.
+-- Modifier Layer 
 -------------------------------------------------
 StatsFactory.ModifierLayers = {}
 StatsFactory.RestoreHandlers = {}
 
---- Register a handler that runs after ReapplyAllModifiers has restored base stats
---- and re-applied every active modifier layer.
----@param id string
----@param handler fun(weapon:userdata)
+--- Runs after all the layers.
+---@param id      string
+---@param handler fun(weapon: userdata)
 function StatsFactory.RegisterRestoreHandler(id, handler)
     if not id or type(handler) ~= "function" then return end
 
@@ -222,10 +212,7 @@ function StatsFactory.RegisterRestoreHandler(id, handler)
         end
     end
 
-    StatsFactory.RestoreHandlers[#StatsFactory.RestoreHandlers + 1] = {
-        id = id,
-        handler = handler,
-    }
+    StatsFactory.RestoreHandlers[#StatsFactory.RestoreHandlers + 1] = { id = id, handler = handler }
 end
 
 function StatsFactory.RunRestoreHandlers(weapon)
@@ -234,13 +221,11 @@ function StatsFactory.RunRestoreHandlers(weapon)
     end
 end
 
---- Register a modifier layer.
---- restoreStats: { StatName = true, ... } set of stats this layer may modify.
---- These stats are restored to base before reapplying modifiers.
----@param id string                           unique layer name
----@param getModifiersFn fun(weapon):table|nil  returns modifier array or nil if inactive
----@param restoreStats table|nil  { StatName = true, ... }
----@param isApplicableFn fun(weapon):boolean|nil
+--- getModifiersFn returns nil when the layer is off. restoreStats has every stat it can change.
+---@param id             string
+---@param getModifiersFn fun(weapon): table | nil
+---@param restoreStats   table | nil
+---@param isApplicableFn fun(weapon): boolean | nil
 function StatsFactory.RegisterModifierLayer(id, getModifiersFn, restoreStats, isApplicableFn)
     StatsFactory.ModifierLayers[#StatsFactory.ModifierLayers + 1] = {
         id = id,
@@ -250,10 +235,7 @@ function StatsFactory.RegisterModifierLayer(id, getModifiersFn, restoreStats, is
     }
 end
 
---- Restore base stats then apply every active modifier layer in order.
---- Stats declared in any registered layer's restoreStats are restored first,
---- so toggled-off layers correctly roll back to base values.
----@param weapon userdata  the live weapon instance
+---@param weapon userdata
 function StatsFactory.ReapplyAllModifiers(weapon)
     local baseStats = StatsFactory.GetBaseStatsWithAttachments(weapon)
 
@@ -282,16 +264,14 @@ function StatsFactory.ReapplyAllModifiers(weapon)
 end
 
 -------------------------------------------------
--- Shadow copy helper
+-- Shadow copy
 -------------------------------------------------
-
---- Create a shadow copy of a weapon with its attachments applied.
---- This gives you the true "base" stats that account for scopes, stocks, etc.
---- @param weapon userdata  the live weapon instance
---- @return userdata  shadow item with all current parts attached
+--- New copy of the gun with the same parts.
+---@param weapon userdata
+---@return userdata
 function StatsFactory.GetBaseStatsWithAttachments(weapon)
     local shadow = instanceItem(weapon:getFullType())
-    local parts  = weapon:getAllWeaponParts()
+    local parts = weapon:getAllWeaponParts()
     if parts then
         for i = 0, parts:size() - 1 do
             local part = parts:get(i)

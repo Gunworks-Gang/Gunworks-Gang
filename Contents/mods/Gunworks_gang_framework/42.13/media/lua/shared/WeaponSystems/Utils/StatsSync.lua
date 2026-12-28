@@ -9,8 +9,7 @@ StatsSync.REVISION_KEY = "GW_StatsRevision"
 
 local appliedRevisions = {}
 
---- Server: call after the weapon's parts changed and ReapplyAllModifiers ran.
---- No-op in singleplayer and on clients, where the local weapon already changed.
+--- The game only syncs a few stats, so a revision number tells the client to reapply the modifiers.
 ---@param player IsoPlayer
 ---@param weapon HandWeapon
 function StatsSync.SendToClients(player, weapon)
@@ -25,8 +24,6 @@ function StatsSync.SendToClients(player, weapon)
     end
 end
 
---- Client: re-apply the held gun's modifier layers whenever its server revision changes.
---- synced stats, and the full re-apply fixes them.
 ---@param player IsoPlayer
 function StatsSync.ApplyServerRevision(player)
     if not isClient() or not player:isLocalPlayer() then return end

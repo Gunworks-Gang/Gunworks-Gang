@@ -25,69 +25,59 @@ RateOfFire.SpreadPartModifiers = {}
 RateOfFire.MOODLE_SPREAD_MULT = { [0] = 1.0, [1] = 1.5, [2] = 2.0, [3] = 3.0, [4] = 4.0 }
 
 -------------------------------------------------
--- Registry tables  (keyed by weapon fullType)
+-- Registry tables  (by weapon fullType)
 -------------------------------------------------
-RateOfFire.WeaponProfiles = {}  -- fullType -> { rpm = number, burstCount = number }
+RateOfFire.WeaponProfiles = {}
 
---- Register a single weapon with custom RPM and/or burst count.
----@param weaponType string fullType e.g. "MWA.M16A3"
----@param entry      table  { rpm = number?, burstCount = number?, enableSpread = boolean?,
----                                 initialSpread = number?, sustainedSpread = number?, maxSpread = number? }
+--- The entry can have rpm, burstCount, enableSpread, initialSpread, sustainedSpread and maxSpread.
+---@param weaponType string
+---@param entry      table
 function RateOfFire.RegisterWeapon(weaponType, entry)
     RateOfFire.WeaponProfiles[weaponType] = entry
 end
 
---- Convenience: register the same profile for multiple weapon types.
----@param weaponTypes string[] array of fullType strings
----@param entry       table    { rpm = number?, burstCount = number?, enableSpread = boolean?,
----                                 initialSpread = number?, sustainedSpread = number?, maxSpread = number? }
+---@param weaponTypes string[]
+---@param entry       table
 function RateOfFire.RegisterMultipleWeaponsWithSameProfile(weaponTypes, entry)
     for i = 1, #weaponTypes do
         RateOfFire.WeaponProfiles[weaponTypes[i]] = entry
     end
 end
 
---- Convenience: register multiple weapon types with their entry.
----@param entriesTable table { [weaponType] = { rpm = number?, burstCount = number?, enableSpread = boolean?,
----                                 initialSpread = number?, sustainedSpread = number?, maxSpread = number? } }
+---@param entriesTable table
 function RateOfFire.RegisterMultipleWeapons(entriesTable)
     for weaponType, entry in pairs(entriesTable) do
         RateOfFire.WeaponProfiles[weaponType] = entry
     end
 end
 
---- Register a spread multiplier for a single weapon part fullType.
---- When a weapon has this part attached, sustainedSpread and maxSpread are multiplied.
----@param partType string fullType of the part e.g. "MWA.ForegripVert"
----@param entry    table  { sustainedSpreadMult = number?, maxSpreadMult = number? }
+--- The entry can have sustainedSpreadMult and maxSpreadMult.
+---@param partType string
+---@param entry    table
 function RateOfFire.RegisterSpreadPartModifier(partType, entry)
     RateOfFire.SpreadPartModifiers[partType] = entry
 end
 
---- Convenience: register spread multipliers for multiple part types at once.
----@param modifiersTable table { [partType] = { sustainedSpreadMult = number?, maxSpreadMult = number? } }
+---@param modifiersTable table
 function RateOfFire.RegisterMultipleSpreadPartModifier(modifiersTable)
     for partType, entry in pairs(modifiersTable) do
         RateOfFire.SpreadPartModifiers[partType] = entry
     end
 end
 
---- Register a spread multiplier for a single weapon ammo fullType.
---- When a weapon uses this ammo, sustainedSpread and maxSpread are multiplied.
----@param ammoType string fullType of the ammo e.g. "MWA.556x45"
----@param entry    table  { sustainedSpreadMult = number?, maxSpreadMult = number? }
+--- The entry can have sustainedSpreadMult and maxSpreadMult.
+---@param ammoType string
+---@param entry    table
 function RateOfFire.RegisterSpreadAmmoModifier(ammoType, entry)
     RateOfFire.SpreadPartModifiers[ammoType] = entry
 end
 
---- Convenience: register spread multipliers for multiple ammo types at once.
----@param modifiersTable table { [ammoType] = { sustainedSpreadMult = number?, maxSpreadMult = number? } }
+---@param modifiersTable table
 function RateOfFire.RegisterMultipleSpreadAmmoModifier(modifiersTable)
     for ammoType, entry in pairs(modifiersTable) do
         RateOfFire.SpreadPartModifiers[ammoType] = entry
     end
 end
-
 -------------------------------------------------
 -- Query helpers
 -------------------------------------------------
@@ -232,9 +222,8 @@ function RateOfFire.canFire(player, weapon)
 end
 
 -------------------------------------------------
--- Single fire trigger reset: one shot per pull, the trigger must be released before the next one
--------------------------------------------------
-
+--- In single fire the trigger has to be released before the next shot.
+--- -------------------------------------------------
 function RateOfFire.isTriggerLatched(player)
     return RateOfFire.triggerLatched[player:getPlayerNum()] == true
 end

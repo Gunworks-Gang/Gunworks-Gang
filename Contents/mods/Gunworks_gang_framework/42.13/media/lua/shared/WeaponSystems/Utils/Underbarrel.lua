@@ -1,26 +1,27 @@
-local StatsFactory                 = require("WeaponSystems/Utils/StatsFactory")
-local Ammo                         = require("WeaponSystems/Utils/Ammo")
+local StatsFactory = require("WeaponSystems/Utils/StatsFactory")
+local Ammo = require("WeaponSystems/Utils/Ammo")
 
-local Underbarrel                  = {}
+local Underbarrel = {}
 
 Underbarrel.UnderbarrelAttachments = {}
-Underbarrel.WeaponRules            = {}
-Underbarrel.StatePreservers        = {}
+Underbarrel.WeaponRules = {}
+Underbarrel.StatePreservers = {}
 
 Underbarrel.MODE_SOURCE_ATTACHMENT = "attachment"
-Underbarrel.MODEL_HOST             = "host"
-Underbarrel.MODEL_SELF             = "self"
+Underbarrel.MODEL_HOST = "host"
+Underbarrel.MODEL_SELF = "self"
 
-local KEY_MODE                     = "GW_UBMode"         -- true while this weapon is a deployed underbarrel weapon
-local KEY_WEAPON_TYPE              = "GW_UBWeaponType"   -- underbarrel weapon fullType
-local KEY_ATTACHMENT               = "GW_UBAttachment"   -- attachment part fullType
-local KEY_MODEL                    = "GW_UBModel"        -- "host" | "self"
-local KEY_HOST_SNAPSHOT            = "GW_UBHostSnapshot" -- everything needed to rebuild the host weapon
-local KEY_HOST_SPRITE              = "GW_UBHostSprite"   -- host WeaponSprite         (model == "host")
-local KEY_HOST_TYPE                = "GW_UBHostType"     -- host fullType, to re-derive the model mask on load
-local KEY_SELF_SNAPSHOT            = "GW_UBSelfSnapshot" -- on the HOST: the underbarrel weapon's own retained state
+--- KEY_SELF_SNAPSHOT is saved on the main weapon, the rest on the underbarrel one.
+local KEY_MODE = "GW_UBMode"
+local KEY_WEAPON_TYPE = "GW_UBWeaponType"
+local KEY_ATTACHMENT = "GW_UBAttachment"
+local KEY_MODEL = "GW_UBModel"
+local KEY_HOST_SNAPSHOT = "GW_UBHostSnapshot"
+local KEY_HOST_SPRITE = "GW_UBHostSprite"
+local KEY_HOST_TYPE = "GW_UBHostType"
+local KEY_SELF_SNAPSHOT = "GW_UBSelfSnapshot"
 
--- Keys the host snapshot's wholesale modData copy must never carry.
+--- Keys that are never copied between the weapons.
 local function IsReservedModDataKey(key)
     if type(key) ~= "string" then return true end
     return key:sub(1, 5) == "GW_UB"
@@ -35,9 +36,6 @@ end
 ---   attachment = string,          attachment (or integrated) part fullType
 ---   weapon     = string,          standalone underbarrel weapon fullType
 ---   model      = "host" | "self"  "host" (default) keeps the host weapon's model/sprite on
----                                 the swapped-in weapon; "self" shows its own script model.
----                                 The host's attached parts are cloned onto the swapped-in
----                                 weapon in BOTH modes.
 --- }
 function Underbarrel.Register(config)
     if type(config) ~= "table" then return end
@@ -53,16 +51,9 @@ function Underbarrel.Register(config)
     }
 end
 
---- Register the underbarrel weapon one specific host weapon swaps to. The host swaps when
---- any of the listed parts is installed, whatever its PartType. A weapon rule wins over an
---- attachment registered with Register, so one part can swap each host to its own weapon.
---- Calling it again for the same host adds to its rules.
---- hostType = string                     host weapon fullType
---- config   = {
----   attachments = { string, ... }       part fullTypes that enable the swap on this host
----   weapon      = string                underbarrel weapon fullType
----   model       = "host" | "self"       same meaning as in Register
---- }
+--- For a single main weapon. Wins over Register.
+---
+---   { attachments = { "<part>", ... }, weapon = "<weapon>", model = "host" or "self" }
 function Underbarrel.RegisterWeaponRule(hostType, config)
     if type(hostType) ~= "string" or type(config) ~= "table" then return end
     if type(config.attachments) ~= "table" or not config.weapon then return end
@@ -73,23 +64,17 @@ function Underbarrel.RegisterWeaponRule(hostType, config)
     local rules = Underbarrel.WeaponRules[hostType] or {}
     for i = 1, #config.attachments do
         local attachment = config.attachments[i]
-        rules[attachment] = {
-            attachment = attachment,
-            type       = config.weapon,
-            model      = model,
-        }
+        rules[attachment] = { attachment = attachment, type = config.weapon, model = model }
     end
     Underbarrel.WeaponRules[hostType] = rules
 end
 
---- Backwards-compatible shim for the old RegisterUnderbarrelAttachment(attachment, weapon).
+--- Old name, kept for other mods.
 function Underbarrel.RegisterUnderbarrelAttachment(attachmentType, underbarrelType)
     Underbarrel.Register({ attachment = attachmentType, weapon = underbarrelType, model = Underbarrel.MODEL_HOST })
 end
 
---- Register handlers for weapon state that does NOT live in modData (modData is copied
---- wholesale already, so most systems need nothing here).
---- handlers = { snapshot = fn(weapon) -> any, restore = fn(weapon, data) }
+--- For state outside modData, with snapshot(weapon) and restore(weapon, data).
 function Underbarrel.RegisterStatePreserver(id, handlers)
     if not id or type(handlers) ~= "table" then return end
     if type(handlers.snapshot) ~= "function" or type(handlers.restore) ~= "function" then return end
@@ -98,19 +83,17 @@ function Underbarrel.RegisterStatePreserver(id, handlers)
         local preserver = Underbarrel.StatePreservers[i]
         if preserver.id == id then
             preserver.snapshot = handlers.snapshot
-            preserver.restore  = handlers.restore
+            preserver.restore = handlers.restore
             return
         end
     end
 
     Underbarrel.StatePreservers[#Underbarrel.StatePreservers + 1] = {
-        id = id, snapshot = handlers.snapshot, restore = handlers.restore,
+        id = id,
+        snapshot = handlers.snapshot,
+        restore = handlers.restore,
     }
 end
-
--------------------------------------------------
--- Small helpers
--------------------------------------------------
 
 local function DisplayMessage(character, messageKey)
     character:Say(getText(messageKey), 0.55, 0.55, 0.55, UIFont.Dialogue, 0, "default")
@@ -120,8 +103,7 @@ local function IsRangedWeapon(weapon)
     return weapon ~= nil and instanceof(weapon, "HandWeapon") and weapon:isRanged()
 end
 
---- The registration a part enables on this host: the host's weapon rule first, then the
---- attachment-wide registration.
+--- The rule of the main weapon wins over Register.
 local function GetPartEntry(weapon, part)
     local fullType = part:getFullType()
     local rules = Underbarrel.WeaponRules[weapon:getFullType()]
@@ -146,15 +128,13 @@ local function GetAttachmentEntry(weapon)
     return nil
 end
 
---- Resolve a bullet itemKey (e.g. "SWMG.556x45_Bullet") to its AmmoType enum via the
---- Gunworks ammo-family registry. nil for unregistered bullets, in which case the fresh
---- weapon instance keeps its correct script AmmoType.
+--- Nil for bullets that are not registered.
 local function AmmoEnumFromKey(bulletKey)
     if not bulletKey then return nil end
     return Ammo.GetEnumForBullet(bulletKey)
 end
 
---- Recursive copy of serialisable data only; userdata and functions are dropped.
+--- Skips userdata and functions.
 local function DeepCopyData(value)
     local valueType = type(value)
     if valueType == "number" or valueType == "string" or valueType == "boolean" then
@@ -173,7 +153,7 @@ local function DeepCopyData(value)
     return copy
 end
 
---- Copy a modData table, skipping this system's own keys and any userdata.
+--- Skips the reserved keys.
 local function CopyModData(modData)
     local copy = {}
     for key, value in pairs(modData) do
@@ -185,24 +165,21 @@ local function CopyModData(modData)
     return copy
 end
 
---- Remove every weapon part currently on a weapon (raw detach, ignores canDetach).
+--- Ignores canDetach.
 local function DetachAllParts(weapon)
     local attached = weapon:getAllWeaponParts()
     if not attached or attached:size() == 0 then return end
 
     local parts = {}
-    for i = 0, attached:size() - 1 do parts[#parts + 1] = attached:get(i) end
-    for i = 1, #parts do weapon:detachWeaponPart(parts[i]) end
+    for i = 0, attached:size() - 1 do
+        parts[#parts + 1] = attached:get(i)
+    end
+    for i = 1, #parts do
+        weapon:detachWeaponPart(parts[i])
+    end
 end
 
--------------------------------------------------
--- Host parts + model mask
--------------------------------------------------
-
---- Replace every WeaponPart on `target` with a clone of each part attached to `host`, so the
---- swapped-in weapon carries the same optic / grip / laser / sling / integrated parts. The
---- clones are real WeaponParts and persist on their own. Runs for BOTH model modes. Mirrors
---- the temporary weapon built in Bayonet.BayonetAttack.
+--- Replaces the parts of target with copies of the ones on host.
 local function CloneHostParts(target, host)
     if not target or not host then return end
 
@@ -221,8 +198,7 @@ local function CloneHostParts(target, host)
     end
 end
 
---- Copy the host's sprite, icon and ModelWeaponPart list (the model mask) onto `target`, so
---- a model="host" weapon still renders as the rifle. Not used for model="self".
+--- Makes target look like host.
 local function ApplyHostModelMask(target, host)
     if not target or not host then return end
 
@@ -235,9 +211,7 @@ local function ApplyHostModelMask(target, host)
     if modelParts then target:setModelWeaponPart(modelParts) end
 end
 
---- Re-apply the host's sprite / icon / ModelWeaponPart mask on a swapped-in weapon after a
---- load or re-equip. The host object is gone, so the model mask is re-derived from a
---- throwaway instance of the host type. The cloned parts are real WeaponParts and persist.
+--- The model is not saved with the game.
 local function ReassertHostAppearance(weapon)
     local modData = weapon:getModData()
     if modData[KEY_MODE] ~= true or modData[KEY_MODEL] ~= Underbarrel.MODEL_HOST then return end
@@ -258,10 +232,6 @@ local function ReassertHostAppearance(weapon)
     local icon = template:getIcon()
     if icon then weapon:setIcon(icon) end
 end
-
--------------------------------------------------
--- Snapshot
--------------------------------------------------
 
 local function SnapshotAmmo(weapon)
     local ammoType = weapon:getAmmoType()
@@ -299,13 +269,12 @@ local function SnapshotParts(weapon)
     return snapshot
 end
 
---- Full serialisable snapshot of a weapon. Used for both the host weapon and the
---- underbarrel weapon's own retained state.
+--- Everything needed to rebuild the weapon.
 local function BuildSnapshot(weapon)
-    local modData       = weapon:getModData()
+    local modData = weapon:getModData()
     local hasCustomName = weapon:isCustomName() and modData.customName ~= nil
 
-    local snapshot      = {
+    local snapshot = {
         type             = weapon:getFullType(),
         condition        = weapon:getCondition(),
         conditionMax     = weapon:getConditionMax(),
@@ -328,18 +297,13 @@ local function BuildSnapshot(weapon)
     return snapshot
 end
 
--------------------------------------------------
--- Rebuild
--------------------------------------------------
-
---- Rebuild the weapon's parts to exactly match the snapshot. A fresh instance's OnCreate may
---- have attached its own (sometimes random) parts, so detach everything first.
+--- A new weapon can spawn with random parts.
 local function RestoreParts(weapon, parts)
     DetachAllParts(weapon)
     if not parts then return end
 
     for i = 1, #parts do
-        local saved    = parts[i]
+        local saved = parts[i]
         local partItem = instanceItem(saved.type)
         if partItem and instanceof(partItem, "WeaponPart") then
             weapon:attachWeaponPart(partItem)
@@ -349,18 +313,19 @@ local function RestoreParts(weapon, parts)
                 if saved.condition ~= nil then attached:setCondition(saved.condition) end
                 if saved.modData then
                     local partModData = attached:getModData()
-                    for key, value in pairs(saved.modData) do partModData[key] = value end
+                    for key, value in pairs(saved.modData) do
+                        partModData[key] = value
+                    end
                 end
             end
         end
     end
 end
 
+--- The magazine type goes before setContainsClip, or the game ignores it.
 local function RestoreAmmo(weapon, ammo)
     if not ammo then return end
 
-    -- MagazineType must be set before ContainsClip (Java guards ContainsClip on
-    -- usesExternalMagazine()).
     if ammo.magazineType then
         weapon:setMagazineType(ammo.magazineType)
         local magazine = instanceItem(ammo.magazineType)
@@ -382,7 +347,7 @@ local function RestoreAmmo(weapon, ammo)
     weapon:getModData().AmmoList = Ammo.CopyAmmoList(ammo.ammoList)
 end
 
---- Instantiate a weapon from a snapshot and restore every captured field.
+--- New weapon from a snapshot.
 local function RebuildFromSnapshot(snapshot)
     if not snapshot or not snapshot.type then return nil end
 
@@ -403,8 +368,7 @@ local function RebuildFromSnapshot(snapshot)
     end
     if snapshot.condition ~= nil then weapon:setCondition(snapshot.condition) end
     if snapshot.haveBeenRepaired then weapon:setHaveBeenRepaired(snapshot.haveBeenRepaired) end
-    if snapshot.weaponSprite and snapshot.weaponSprite ~= ""
-        and weapon:getWeaponSprite() ~= snapshot.weaponSprite then
+    if snapshot.weaponSprite and snapshot.weaponSprite ~= "" and weapon:getWeaponSprite() ~= snapshot.weaponSprite then
         weapon:setWeaponSprite(snapshot.weaponSprite)
     end
     if snapshot.customName and snapshot.customName ~= "" then
@@ -430,10 +394,6 @@ local function RebuildFromSnapshot(snapshot)
 
     return weapon
 end
-
--------------------------------------------------
--- Hotbar slot preservation
--------------------------------------------------
 
 local function CaptureHotbarSlot(player, weapon)
     if not getPlayerHotbar then return nil end
@@ -462,12 +422,8 @@ local function RestoreHotbarSlot(player, weapon, slot)
     hotBar:update()
 end
 
--------------------------------------------------
--- Equipped-item replacement (base-game server-authoritative sequence)
--------------------------------------------------
-
 local function ReplaceEquipped(player, oldWeapon, newWeapon)
-    local inventory       = player:getInventory()
+    local inventory = player:getInventory()
     local sourceContainer = oldWeapon:getContainer() or inventory
 
     player:removeFromHands(oldWeapon)
@@ -497,10 +453,6 @@ local function ReplaceEquipped(player, oldWeapon, newWeapon)
     return equipped
 end
 
--------------------------------------------------
--- Ammo refund (attachment removed while a loaded underbarrel weapon was stashed)
--------------------------------------------------
-
 local function RefundAmmo(player, underbarrelType, ammo)
     if not ammo then return end
     local inventory = player:getInventory()
@@ -515,7 +467,9 @@ local function RefundAmmo(player, underbarrelType, ammo)
 
     local bulletKeys = ammo.ammoList
     if bulletKeys and #bulletKeys > 0 then
-        for i = 1, #bulletKeys do give(bulletKeys[i]) end
+        for i = 1, #bulletKeys do
+            give(bulletKeys[i])
+        end
         return
     end
 
@@ -530,19 +484,17 @@ local function RefundAmmo(player, underbarrelType, ammo)
     end
     if not bulletKey then return end
 
-    for _ = 1, count do give(bulletKey) end
+    for _ = 1, count do
+        give(bulletKey)
+    end
 end
 
--------------------------------------------------
--- Core swap
--------------------------------------------------
-
---- Perform the weapon swap. Runs on the server (MP) or directly (SP / listen server).
----@param oldWeapon HandWeapon  the weapon currently in the primary hand
+--- The main weapon is also saved on the player, see RecoverLostHost.
+---@param oldWeapon HandWeapon
 ---@param player    IsoPlayer
----@param entering  boolean     true = main -> underbarrel, false = underbarrel -> main
----@param silent    boolean|nil suppress the character bark
----@return HandWeapon|nil equipped
+---@param entering  boolean
+---@param silent    boolean | nil
+---@return HandWeapon | nil equipped
 function Underbarrel.PerformSwap(oldWeapon, player, entering, silent)
     if not IsRangedWeapon(oldWeapon) or not player then return nil end
     if player:getPrimaryHandItem() ~= oldWeapon then return nil end
@@ -564,14 +516,14 @@ function Underbarrel.PerformSwap(oldWeapon, player, entering, silent)
         newWeapon = newWeapon or instanceItem(entry.type)
         if not newWeapon then return nil end
 
-        local newModData              = newWeapon:getModData()
-        newModData[KEY_MODE]          = true
-        newModData[KEY_WEAPON_TYPE]   = entry.type
-        newModData[KEY_ATTACHMENT]    = entry.attachment
-        newModData[KEY_MODEL]         = entry.model
+        local newModData = newWeapon:getModData()
+        newModData[KEY_MODE] = true
+        newModData[KEY_WEAPON_TYPE] = entry.type
+        newModData[KEY_ATTACHMENT] = entry.attachment
+        newModData[KEY_MODEL] = entry.model
         newModData[KEY_HOST_SNAPSHOT] = hostSnapshot
-        newModData[KEY_HOST_SPRITE]   = oldWeapon:getWeaponSprite()
-        newModData[KEY_HOST_TYPE]     = oldWeapon:getFullType()
+        newModData[KEY_HOST_SPRITE] = oldWeapon:getWeaponSprite()
+        newModData[KEY_HOST_TYPE] = oldWeapon:getFullType()
 
         CloneHostParts(newWeapon, oldWeapon)
         if entry.model == Underbarrel.MODEL_HOST then
@@ -581,7 +533,7 @@ function Underbarrel.PerformSwap(oldWeapon, player, entering, silent)
         if not Underbarrel.IsWeaponInUnderbarrelMode(oldWeapon) then return nil end
 
         local hostSnapshot = oldWeapon:getModData()[KEY_HOST_SNAPSHOT]
-        local selfSnapshot = BuildSnapshot(oldWeapon) -- the underbarrel weapon's own state
+        local selfSnapshot = BuildSnapshot(oldWeapon)
 
         if type(hostSnapshot) == "table" then
             newWeapon = RebuildFromSnapshot(hostSnapshot)
@@ -595,10 +547,9 @@ function Underbarrel.PerformSwap(oldWeapon, player, entering, silent)
     end
 
     local hotbarSlot = CaptureHotbarSlot(player, oldWeapon)
-    local equipped   = ReplaceEquipped(player, oldWeapon, newWeapon)
+    local equipped = ReplaceEquipped(player, oldWeapon, newWeapon)
     RestoreHotbarSlot(player, equipped, hotbarSlot)
 
-    -- Keep the host snapshot on the player too, as a recovery net (see RecoverLostHost).
     local playerModData = player:getModData()
     if entering then
         playerModData[KEY_HOST_SNAPSHOT] = equipped:getModData()[KEY_HOST_SNAPSHOT]
@@ -612,10 +563,6 @@ function Underbarrel.PerformSwap(oldWeapon, player, entering, silent)
 
     return equipped
 end
-
--------------------------------------------------
--- Queries
--------------------------------------------------
 
 function Underbarrel.IsWeaponInUnderbarrelMode(weapon)
     return weapon ~= nil and weapon:getModData()[KEY_MODE] == true
@@ -665,12 +612,7 @@ function Underbarrel.GetModeState(weapon)
     }
 end
 
--------------------------------------------------
--- Actions
--------------------------------------------------
-
---- Toggle the weapon in the player's primary hand between main and underbarrel.
---- MP client: asks the server. SP / server: performs the swap directly.
+--- In multiplayer the client asks the server.
 function Underbarrel.ToggleUnderbarrel(weapon, player)
     if not weapon or not player then return false end
     if not Underbarrel.CanToggleUnderbarrel(weapon) then return false end
@@ -691,8 +633,7 @@ function Underbarrel.ToggleUnderbarrel(weapon, player)
     return true
 end
 
---- Drop a removed part from a stored snapshot's parts list, so a later rebuild does not
---- re-create it. Matches on slot (partType) or exact item type.
+--- Removes a part from a saved weapon.
 local function PruneSnapshotPart(snapshot, removedPart)
     if type(snapshot) ~= "table" or type(snapshot.parts) ~= "table" then return end
 
@@ -708,11 +649,7 @@ local function PruneSnapshotPart(snapshot, removedPart)
     snapshot.parts = kept
 end
 
---- Called when a weapon part is removed (WeaponUpgradeHooks / ISRailingAction).
----  * weapon is a deployed underbarrel weapon: the part also lives in the stored host
----    snapshot, so drop it there too or toggling back would duplicate it.
----  * weapon is in main mode and the removed part is the underbarrel attachment: drop the
----    stashed underbarrel weapon's retained state and refund its loaded rounds.
+--- Also removes the part from the saved main weapon, or switching back would duplicate it.
 function Underbarrel.HandleAttachmentRemoval(weapon, removedPart, player)
     if not weapon or not removedPart then return end
 
@@ -737,30 +674,22 @@ function Underbarrel.HandleAttachmentRemoval(weapon, removedPart, player)
     end
 end
 
--------------------------------------------------
--- Load-time reconcile
--------------------------------------------------
-
---- Called by Init.lua for every ranged weapon at load / equip. A weapon legitimately stays
---- swapped across save/load, so this only re-applies the host model mask (sprite / icon /
---- ModelWeaponPart are not serialised).
+--- The weapon can be saved while switched, but not its model.
 function Underbarrel.RestoreOnLoad(weapon)
     if not weapon then return end
     if not Underbarrel.IsWeaponInUnderbarrelMode(weapon) then return end
     ReassertHostAppearance(weapon)
 end
 
---- MP: re-apply the model="host" mask on another player's copy of a swapped-in weapon, from
---- the fields carried by the SWMG "syncWeapon" broadcast (the native weapon packet only
---- reaches the owner, and ModelWeaponPart is never serialised).
+--- The game does not send the model to other players.
 function Underbarrel.ApplyRemoteModelMask(weapon, model, hostSprite, hostType)
     if not weapon or model ~= Underbarrel.MODEL_HOST then return end
 
-    local modData            = weapon:getModData()
-    modData[KEY_MODE]        = true
-    modData[KEY_MODEL]       = model
+    local modData = weapon:getModData()
+    modData[KEY_MODE] = true
+    modData[KEY_MODEL] = model
     modData[KEY_HOST_SPRITE] = hostSprite
-    modData[KEY_HOST_TYPE]   = hostType
+    modData[KEY_HOST_TYPE] = hostType
     ReassertHostAppearance(weapon)
 end
 
@@ -774,8 +703,7 @@ local function ContainerHasUnderbarrelWeapon(container)
             if instanceof(item, "HandWeapon") and item:getModData()[KEY_MODE] == true then
                 return true
             end
-            if item.getInventory and item:getInventory()
-                and ContainerHasUnderbarrelWeapon(item:getInventory()) then
+            if item.getInventory and item:getInventory() and ContainerHasUnderbarrelWeapon(item:getInventory()) then
                 return true
             end
         end
@@ -783,8 +711,7 @@ local function ContainerHasUnderbarrelWeapon(container)
     return false
 end
 
---- Safety net: if the player has a pending host snapshot but the swapped-in underbarrel
---- weapon is gone (broke, dropped, destroyed), rebuild the host into their inventory.
+--- Gives the main weapon back if the underbarrel one was lost.
 function Underbarrel.RecoverLostHost(player)
     if not player then return end
     if isClient() then return end
@@ -807,19 +734,13 @@ function Underbarrel.RecoverLostHost(player)
     playerModData[KEY_HOST_SNAPSHOT] = nil
 end
 
--------------------------------------------------
--- StatsFactory layers (e.g. CustomStatsAttachments) list WeaponSprite as a restore stat, so
--- ReapplyAllModifiers resets the sprite to the underbarrel weapon's script default. This
--- handler runs last and puts the host sprite back on a model="host" swapped-in weapon.
--------------------------------------------------
-StatsFactory.RegisterRestoreHandler("Underbarrel", function(weapon)
+-- Restoring the stats also resets the model.
+StatsFactory.RegisterRestoreHandler("Underbarrel", function (weapon)
     if not weapon then return end
 
     local modData = weapon:getModData()
-    if modData[KEY_MODE] == true
-        and modData[KEY_MODEL] == Underbarrel.MODEL_HOST
-        and modData[KEY_HOST_SPRITE]
-        and weapon:getWeaponSprite() ~= modData[KEY_HOST_SPRITE] then
+    if modData[KEY_MODE] == true and modData[KEY_MODEL] == Underbarrel.MODEL_HOST
+        and modData[KEY_HOST_SPRITE] and weapon:getWeaponSprite() ~= modData[KEY_HOST_SPRITE] then
         weapon:setWeaponSprite(modData[KEY_HOST_SPRITE])
     end
 end)
