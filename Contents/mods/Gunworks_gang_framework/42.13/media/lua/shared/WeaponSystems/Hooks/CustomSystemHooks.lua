@@ -16,19 +16,12 @@ local ReloadAnim = require("WeaponSystems/Utils/ReloadAnim")
 if getActivatedMods():contains("HBVCEFb42") then
     require("SpentCasingPhysics/TimedActionsHooks")
 end
-
 -------------------------------------------------
--- Multi-item reload: a gun whose reload handler declares `consumes` requires those extra items
--- (a paper powder charge, a percussion cap, ...) once PER ROUND, on top of the valued bullet the
--- gun's AmmoType names. A normal item is destroyed whole; a DRAINABLE (e.g. a tin of percussion
--- caps) is drained one use instead, so one pack lasts many reloads. All consumption is
--- server-authoritative (server/SP only); MP clients never consume here.
--------------------------------------------------
+--- Extra items used per round, such as a powder charge or a percussion cap.
+--- -------------------------------------------------
 local function gwHasAllConsumeItems(character, consumes)
     local inv = character:getInventory()
     for i = 1, #consumes do
-        -- getSomeTypeRecurse returns item instances (a drainable pack is one instance, and a
-        -- depleted one has already been removed), so a non-empty result = a usable item on hand.
         local items = inv:getSomeTypeRecurse(consumes[i], 1)
         if not items or items:isEmpty() then
             return false
@@ -44,8 +37,6 @@ local function gwConsumeReloadItems(character, consumes)
         if items and not items:isEmpty() then
             local item = items:get(0)
             if instanceof(item, "DrainableComboItem") then
-                -- A tin/pack (e.g. percussion caps): drain a single use rather than destroying the
-                -- whole pack. Use() decrements the pack and auto-removes it once depleted.
                 item:Use(false, false, isServer())
             else
                 inv:Remove(item)
@@ -92,7 +83,8 @@ local function BeginAutomaticSpeedLoaderReload(playerObj, gun)
     return true
 end
 
-ISReloadWeaponAction.BeginAutomaticReload = function(playerObj, gun)
+--- Guns with extra items per round always use our reload, because loadAmmo takes those items.
+ISReloadWeaponAction.BeginAutomaticReload = function (playerObj, gun)
     if Magazine.GetProfileForGun(gun) then
         local magazine = Magazine.getBestMagazineForGun(playerObj, gun)
         local hasMagazine = gun:isContainsClip()
@@ -155,9 +147,6 @@ ISReloadWeaponAction.BeginAutomaticReload = function(playerObj, gun)
         return
     end
 
-    -- Multi-item reload: guns that consume extra items per round (powder charge, cap) must run
-    -- through the AmmoList override path so per-round consumption + capping happen in loadAmmo.
-    -- Route them here regardless of whether the chosen bullet matches the currently-loaded type.
     local gwConsume = ReloadAnim.GetConsumeItemsForGun(gun)
     if gwConsume then
         if gun:getCurrentAmmoCount() >= gun:getMaxAmmo() or gun:isJammed() then
@@ -175,7 +164,8 @@ ISReloadWeaponAction.BeginAutomaticReload = function(playerObj, gun)
             return
         end
         local ammoCount = ISInventoryPaneContextMenu.transferBullets(
-            playerObj, reloadAmmoType, gun:getCurrentAmmoCount(), gun:getMaxAmmo())
+            playerObj, reloadAmmoType, gun:getCurrentAmmoCount(), gun:getMaxAmmo()
+        )
         if ammoCount == 0 then
             return
         end
@@ -200,10 +190,7 @@ ISReloadWeaponAction.BeginAutomaticReload = function(playerObj, gun)
     end
 
     local ammoCount = ISInventoryPaneContextMenu.transferBullets(
-        playerObj,
-        reloadAmmoType,
-        gun:getCurrentAmmoCount(),
-        gun:getMaxAmmo()
+        playerObj, reloadAmmoType, gun:getCurrentAmmoCount(), gun:getMaxAmmo()
     )
     if ammoCount == 0 then
         return
@@ -216,6 +203,8 @@ end
 -- Rack: remove AmmoList[#], set ammo type from new last
 -------------------------------------------------
 local ISRackFirearm_removeBullet = ISRackFirearm.removeBullet
+--- The last round in AmmoList is the next to fire. Without an ammo type, vanilla crashes and the character gets
+--- stuck.
 function ISRackFirearm:removeBullet()
     local ammoList = self.gun:getModData().AmmoList
     if ammoList and #ammoList > 0 then
@@ -231,11 +220,6 @@ function ISRackFirearm:removeBullet()
     elseif self.gun:getAmmoType() then
         ISRackFirearm_removeBullet(self)
     end
-    -- else: no AmmoList and no current ammo type. Vanilla removeBullet dereferences
-    -- self.gun:getAmmoType():getItemKey(), so calling it with a nil ammo type (e.g. a
-    -- chamber-less belt-fed gun racking right after a reload, before the ammo type is set)
-    -- throws and aborts the rack mid-animEvent, leaving the character stuck in the raised-arms
-    -- fallback pose. Skipping the give-back when there is no ammo type avoids that crash.
 end
 
 -------------------------------------------------
@@ -271,9 +255,7 @@ function ISInsertMagazine:loadAmmo()
             Ammo.SyncAmmoListToClient(self.character, self.magazine)
             Ammo.SyncAmmoListToClient(self.character, self.gun)
 
-            if not isServer() and not isClient()
-                and self.gun:isRackAfterShoot()
-                and not self.gun:isRoundChambered()
+            if not isServer() and not isClient() and self.gun:isRackAfterShoot() and not self.gun:isRoundChambered()
                 and self.gun:getCurrentAmmoCount() >= self.gun:getAmmoPerShoot() then
                 ISTimedActionQueue.addAfter(self, ISRackFirearm:new(self.character, self.gun))
             end
@@ -470,8 +452,7 @@ function ISLoadBulletsInMagazine:animEvent(event, parameter)
             local modData = self.magazine:getModData()
             modData.AmmoList = modData.AmmoList or {}
 
-            local bulletType =
-                (self.ammo and self.ammo.getFullType and self.ammo:getFullType())
+            local bulletType = (self.ammo and self.ammo.getFullType and self.ammo:getFullType())
                 or (self.magazine:getAmmoType() and self.magazine:getAmmoType():getItemKey())
 
             modData.AmmoList[#modData.AmmoList + 1] = bulletType
@@ -592,9 +573,6 @@ function ISReloadWeaponAction:loadAmmo()
         return
     end
 
-    -- Multi-item reload: gate this round on the extra items (powder charge / percussion cap) the
-    -- gun's reload handler declares. When they run out, emptying self.bullets makes the termination
-    -- block below finish the reload, so the round count can never exceed the powder/caps loaded.
     local gwConsume = ReloadAnim.GetConsumeItemsForGun(self.gun)
     if gwConsume and (not isClient()) and not gwHasAllConsumeItems(self.character, gwConsume) then
         self.bullets:clear()
@@ -723,7 +701,7 @@ end
 -------------------------------------------------
 local ISReloadWeaponAction_attackHook = ISReloadWeaponAction.attackHook
 Hook.Attack.Remove(ISReloadWeaponAction.attackHook)
-ISReloadWeaponAction.attackHook = function(character, chargeDelta, weapon)
+ISReloadWeaponAction.attackHook = function (character, chargeDelta, weapon)
     if weapon:isRanged() and not character:isDoShove() then
         if ISReloadWeaponAction.canShoot(character, weapon) then
             local ammoList = weapon:getModData().AmmoList
@@ -747,7 +725,7 @@ ISReloadWeaponAction.attackHook = function(character, chargeDelta, weapon)
 
                 if isClient() then
                     sendClientCommand(character, "SWMG", "consumeRound", {
-                        itemId = weapon:getID()
+                        itemId = weapon:getID(),
                     })
                 end
             end
@@ -756,7 +734,7 @@ ISReloadWeaponAction.attackHook = function(character, chargeDelta, weapon)
                 weapon:getModData().AmmoList = nil
                 if isClient() then
                     sendClientCommand(character, "SWMG", "clearAmmoList", {
-                        itemId = weapon:getID()
+                        itemId = weapon:getID(),
                     })
                 end
             end
@@ -777,10 +755,10 @@ Hook.Attack.Add(ISReloadWeaponAction.attackHook)
 ------------------------------------------------
 -- RAF_Hook: Right on game start ensure the hook takes over after picking all attack hooks
 -------------------------------------------------
-Events.OnInitGlobalModData.Add(function()
+Events.OnInitGlobalModData.Add(function ()
     local ISReloadWeaponAction_attackHook_wrapped = ISReloadWeaponAction.attackHook
 
-    ISReloadWeaponAction.RAFattackHook = function(character, chargeDelta, weapon)
+    ISReloadWeaponAction.RAFattackHook = function (character, chargeDelta, weapon)
         if weapon:isRanged() and not character:isDoShove() and RateOfFire.IsWeaponRegistered(weapon) then
             local singleFire = weapon:getFireMode() == "RealSingle"
             if singleFire and (character:isAttackStarted() or RateOfFire.isTriggerLatched(character)) then return end
@@ -797,7 +775,9 @@ Events.OnInitGlobalModData.Add(function()
                 if not RateOfFire.canStartBurst(character) then return end
 
                 local result = ISReloadWeaponAction_attackHook_wrapped(character, chargeDelta, weapon)
-                RateOfFire.startBurst(character, weapon, intervalMs, ISReloadWeaponAction_attackHook_wrapped, chargeDelta)
+                RateOfFire.startBurst(
+                    character, weapon, intervalMs, ISReloadWeaponAction_attackHook_wrapped, chargeDelta
+                )
                 return result
             end
         end

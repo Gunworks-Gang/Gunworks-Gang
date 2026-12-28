@@ -1,10 +1,10 @@
 local GunworksSharedUtils = {}
 local table_concat = table.concat
 
---- Set a script property on an item. No-op if the item does not exist.
----@param name     string full item type, e.g. `"Base.Bullets9mm"`
----@param property string script property to set, e.g. `"Icon"`, `"Weight"`, `"WorldStaticModel"`
----@param value    any    new value; concatenated into `"<property> = <value>"`
+--- Sets a script property, such as "Weight".
+---@param name     string
+---@param property string
+---@param value    any
 function GunworksSharedUtils.Adjust(name, property, value)
     local item = ScriptManager.instance:getItem(name)
     if not item then return end
@@ -65,7 +65,6 @@ function GunworksSharedUtils.AddToModelWeaponPart(itemName, parts)
     local itemScript = ScriptManager.instance:getItem(itemName)
     if not itemScript then return end
 
-    ---@type string[][]
     local partList = type(parts[1]) == "table" and parts or { parts }
 
     for _, part in ipairs(partList) do

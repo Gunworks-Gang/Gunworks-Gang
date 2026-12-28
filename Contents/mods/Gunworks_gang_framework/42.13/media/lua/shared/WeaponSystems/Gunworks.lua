@@ -1,33 +1,10 @@
--- Gunworks unified per-gun registration facade.
---
--- One call registers a gun's whole ANIMATION identity, fanning out to the existing per-concern
--- registries so a weapon pack (and the Anim Forge editor) registers a gun ONCE instead of
--- scattering ReloadAnim / Animations / GripAnim calls:
---
---   Gunworks.RegisterWeapon("NA.G36C", {
---       reload = { animId = "NARifle", archetype = "magazine", style = "sprite",
---                  sprite = { loaded = "...", unloaded = "..." }, magItem = "..." },
---       grip   = { animId = "NAGrip" },
---       animatedParts = { attachments = { open = "...", locked = "..." } },
---       customStates  = { threshold = 1, part = "...", slot = "Animated1" },
---   })
---
--- `reload` and `grip` may each be a single profile OR a list of variant profiles. A variant
--- carrying a `when = { attach = <fullType|partType>, present = <bool> }` becomes an
--- attachment-conditional rule: this facade translates it into a matches(gun) predicate (checked
--- before the plain fullType map, so it wins while its part is attached and otherwise falls through
--- to the unconditional rule). Keeping the when->matches translation here means the generated Lua
--- stays declarative data. Extensible: add spec keys (foldingStock, bayonet, rateOfFire, ...) that
--- dispatch to their registries without changing callers.
-
 local ReloadAnim = require("WeaponSystems/ReloadAnim/HandlerFactory")
 local Animations = require("WeaponSystems/Utils/Animations")
 local GripAnim = require("WeaponSystems/Utils/GripAnim")
 
 local Gunworks = {}
 
---- True if the gun currently has the given part attached, matched by the part's item fullType OR
---- its partType slot, so a `when` can target either a specific attachment item or a whole slot.
+--- attach is an item type or a slot.
 ---@param gun    HandWeapon
 ---@param attach string
 ---@nodiscard
@@ -46,7 +23,6 @@ function Gunworks.gunHasPart(gun, attach)
     return false
 end
 
---- Build a matches(gun) predicate from a `when` block, AND-scoped to a gun fullType.
 ---@param fullType string
 ---@param when     { attach: string | nil, present: boolean | nil }
 ---@nodiscard
@@ -69,17 +45,10 @@ function Gunworks.buildMatches(fullType, when)
     end
 end
 
---- A `when`-tagged variant id, unique per (animId, attachment, presence).
----@param animId string
----@param when   table
----@return string
 local function variantId(animId, when)
     return animId .. "@" .. (when.attach or "any") .. (when.present == false and "!" or "")
 end
 
--- A profile block may be a single profile ({animId=...}) or a list of variant profiles.
----@param block table | table[] | nil
----@return table[] | nil
 local function asList(block)
     if not block then
         return nil
@@ -90,9 +59,6 @@ local function asList(block)
     return block
 end
 
---- Copy a profile, stripping the editor-only `when` key.
----@param profile table
----@return table
 local function profileWithoutWhen(profile)
     local p = {}
     for k, v in pairs(profile) do
@@ -103,10 +69,10 @@ local function profileWithoutWhen(profile)
     return p
 end
 
---- Public API: register a gun's animation identity in one call.
+--- Registers all the animations of a gun. reload and grip can be a list of variants, each with a when = {
+--- attach = "<part or slot>", present = true }.
 ---@param fullType string
 ---@param spec     { reload: table | table[] | nil, grip: table | table[] | nil, animatedParts: table | nil, customStates: table | nil }
----@return nil
 function Gunworks.RegisterWeapon(fullType, spec)
     if not fullType or not spec then
         return
@@ -155,7 +121,6 @@ end
 
 --- Public API: register many guns at once. Keys are weapon fullTypes.
 ---@param entries table<string, table>
----@return nil
 function Gunworks.RegisterMultipleWeapons(entries)
     if not entries then
         return

@@ -1,14 +1,14 @@
 require("TimedActions/ISUpgradeWeapon")
 require("TimedActions/ISRemoveWeaponUpgrade")
 
-local StatsFactory            = require("WeaponSystems/Utils/StatsFactory")
-local StatsSync               = require("WeaponSystems/Utils/StatsSync")
-local Underbarrel             = require("WeaponSystems/Utils/Underbarrel")
-local RequiredAttachment      = require("WeaponSystems/Utils/RequiredAttachment")
-local UniversalAttachment     = require("WeaponSystems/Utils/UniversalAttachment")
+local StatsFactory = require("WeaponSystems/Utils/StatsFactory")
+local StatsSync = require("WeaponSystems/Utils/StatsSync")
+local Underbarrel = require("WeaponSystems/Utils/Underbarrel")
+local RequiredAttachment = require("WeaponSystems/Utils/RequiredAttachment")
+local UniversalAttachment = require("WeaponSystems/Utils/UniversalAttachment")
 
 -------------------------------------------------
--- INSTALLATION/REMOVAL VALIDATION
+-- INSTALLATION/REMOVAL Check
 -- Prevent invalid parent/child attachment states
 -------------------------------------------------
 
@@ -21,7 +21,8 @@ function ISUpgradeWeapon:isValid()
         end
 
         if isClient() and self.part and self.weapon then
-            return self.character:getInventory():containsID(self.part:getID()) and self.character:getInventory():containsID(self.weapon:getID())
+            return self.character:getInventory():containsID(self.part:getID())
+                and self.character:getInventory():containsID(self.weapon:getID())
         end
 
         return self.character:getInventory():contains(self.part) and self.character:getInventory():contains(self.weapon)
@@ -63,9 +64,7 @@ function ISRemoveWeaponUpgrade:isValid()
 end
 
 -------------------------------------------------
--- After a weapon part is attached or removed via the
--- vanilla upgrade system, reapply all modifier layers
--- so custom-stats attachments take effect immediately.
+-- reapply all custom stats after removing or adding a weapon part
 -- NOTE: Need to double check if I really still needs. We reaply modifiers on equip and unequip, so it might be redundant. will see UPDATE: it's not redundant lmao
 -------------------------------------------------
 
