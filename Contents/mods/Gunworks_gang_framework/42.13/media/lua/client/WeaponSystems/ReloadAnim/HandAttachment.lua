@@ -37,12 +37,7 @@ end
 local function ensureAll()
     local allPresent = true
     for i = 1, #BODY_MODELS do
-        local present = false
-        local ok = pcall(function () present = ensureOne(BODY_MODELS[i]) end)
-        if not ok then
-            present = false
-        end
-        if not present then
+        if not ensureOne(BODY_MODELS[i]) then
             allPresent = false
         end
     end

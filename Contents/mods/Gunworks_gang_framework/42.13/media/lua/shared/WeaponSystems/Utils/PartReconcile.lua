@@ -38,14 +38,13 @@ function PartReconcile.list()
     return out
 end
 
---- An error in one does not stop the rest.
 ---@param player IsoPlayer | nil
 local function runProviders(player)
     if not player then
         return
     end
     for i = 1, #providers do
-        pcall(providers[i].fn, player)
+        providers[i].fn(player)
     end
 end
 
