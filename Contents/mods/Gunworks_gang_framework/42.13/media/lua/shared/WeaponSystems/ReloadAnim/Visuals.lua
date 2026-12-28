@@ -1,10 +1,3 @@
--- Gunworks reload-animation framework: weapon model/sprite/part swaps + the in-hand
--- magazine prop, driven by AnimSet events. Ported from AnimatedReloads' WeaponVisuals;
--- the only behavioral change is that a client-side sprite swap is relayed through the
--- Gunworks "SWMG" command channel (Server/Client.lua "reloadSprite") so observers see
--- it, instead of AnimatedReloads' separate command module.
-
----@class GunworksReloadAnim
 local ReloadAnim = require("WeaponSystems/Utils/ReloadAnim")
 
 ---@param source  GunworksReloadPartSpec | string | nil
@@ -69,8 +62,7 @@ function ReloadAnim.getWeaponPartByItemType(gun, itemType)
     return nil
 end
 
---- Attach a part for looks only: doChange = false skips every stat delta and onAttach, and the
---- engine auto-detaches whatever already occupies that PartType.
+--- Only changes the look, not the stats.
 ---@param character IsoGameCharacter
 ---@param gun       HandWeapon
 ---@param itemType  string
@@ -89,8 +81,7 @@ function ReloadAnim.attachVisualPart(character, gun, itemType)
     return true
 end
 
---- Detach a part for looks only. detachWeaponPart identity-checks against the attached instance,
---- so the part must be fetched off the gun rather than freshly instanced.
+--- It has to be the part on the gun, not a new copy.
 ---@param character IsoGameCharacter
 ---@param gun       HandWeapon
 ---@param itemType  string
@@ -108,7 +99,6 @@ end
 ---@param action ISBaseTimedAction
 ---@param gun    HandWeapon | nil
 ---@param spec   GunworksReloadPartSpec | nil
----@return nil
 function ReloadAnim.attachWeaponPartSpec(action, gun, spec)
     if not action or not gun or not spec or not spec.itemType or spec.itemType == "" then
         return
@@ -137,7 +127,6 @@ end
 ---@param action ISBaseTimedAction
 ---@param gun    HandWeapon | nil
 ---@param spec   GunworksReloadPartSpec | nil
----@return nil
 function ReloadAnim.detachWeaponPartSpec(action, gun, spec)
     if not action or not gun or not spec then
         return
@@ -322,10 +311,6 @@ function ReloadAnim.getWeaponPartForSpec(gun, spec)
     return part
 end
 
--- The in-hand reload magazine prop attaches to ReloadAnim.RELOAD_MAGAZINE_ATTACH_LOCATION
--- (defined in Utils/ReloadAnim.lua, registered in ReloadAnim/AttachLocations.lua).
-
---- Is an attached-item location id valid for this character's model?
 ---@param character IsoGameCharacter | nil
 ---@param location  string | nil
 ---@nodiscard
@@ -348,16 +333,7 @@ function ReloadAnim.hasAttachLocation(character, location)
     return group:indexOf(location) ~= -1
 end
 
---- Which magazine model to show in the reloading hand. A gun may accept several magazine
---- types (standard / extended / drum); the hand must show the one actually being loaded or
---- ejected, not the profile's registered default -- otherwise a gun fed an extended mag
---- shows the default stick mag in-hand while the extended mag snaps onto the gun model.
---- Resolution order:
----   1. action.magazine        -- the real item ISInsertMagazine is inserting (constructor field)
----   2. action._actualMagType  -- the mag type captured off the gun at ISEjectMagazine:start
----   3. gun modData.MagazineType -- the mag type Gunworks last saved on the gun
----   4. handler.magItem         -- the profile default, and the ONLY value for non-mag props
----                                 (shells / rounds / speedloaders, which have no action.magazine)
+--- The magazine being moved, or the default one of the profile.
 ---@param action  ISBaseTimedAction
 ---@param handler GunworksReloadAnimHandler
 ---@nodiscard
@@ -388,9 +364,9 @@ function ReloadAnim.resolveReloadMagItem(action, handler)
     return handler.magItem
 end
 
+--- setAttachedItem fails if the model has no such slot.
 ---@param action  ISBaseTimedAction
 ---@param handler GunworksReloadAnimHandler | nil
----@return nil
 function ReloadAnim.attachReloadMagazine(action, handler)
     if not action or not handler or not handler.magItem then
         return
@@ -400,14 +376,10 @@ function ReloadAnim.attachReloadMagazine(action, handler)
         return
     end
 
-    -- Skip the cosmetic prop if this model has no such attachment location (otherwise
-    -- setAttachedItem throws and aborts the reload action).
     if not ReloadAnim.hasAttachLocation(action.character, ReloadAnim.RELOAD_MAGAZINE_ATTACH_LOCATION) then
         return
     end
 
-    -- Show the magazine that is actually going on (or coming off) the gun, not the profile
-    -- default -- so guns that accept multiple mag types render the correct one in-hand.
     local magItemType = ReloadAnim.resolveReloadMagItem(action, handler)
 
     local inventory = action.character:getInventory()
@@ -422,7 +394,6 @@ function ReloadAnim.attachReloadMagazine(action, handler)
 end
 
 ---@param action ISBaseTimedAction
----@return nil
 function ReloadAnim.detachReloadMagazine(action)
     local magazineItem = action.reloadHandlerMagazineItem
     if not magazineItem then
@@ -438,7 +409,6 @@ end
 
 ---@param action ISBaseTimedAction
 ---@param sprite string | nil
----@return nil
 function ReloadAnim.setWeaponSprite(action, sprite)
     if not action or not action.character or not sprite or sprite == "" then
         return
@@ -463,6 +433,7 @@ function ReloadAnim.setWeaponSprite(action, sprite)
     end
 end
 
+--- Without a reload sprite, vanilla would make the gun invisible.
 ---@param action    ISBaseTimedAction
 ---@param event     string
 ---@param parameter string
@@ -476,11 +447,6 @@ function ReloadAnim.handleWeaponSpriteAnimEvent(action, event, parameter)
         return false
     end
 
-    -- Only guns registered with a reload sprite have a WeaponSprite to swap. A model/part-based gun
-    -- (e.g. the flintlock double-barrel, whose visual state lives in its lock/part models) defines no
-    -- reload sprite, so the vanilla reload's changeWeaponSprite("original") revert would set its
-    -- WeaponSprite to a non-existent "original" mesh and render the gun invisible (MeshAssetManager
-    -- fails to load AssetPath "original"). Skip such guns and leave their model untouched.
     local handler = ReloadAnim.getHandlerForAction(action)
     if not handler or not (handler.loadedSprite or handler.unloadedSprite) then
         return false
@@ -563,7 +529,6 @@ end
 
 ---@param action  ISBaseTimedAction
 ---@param handler GunworksReloadAnimHandler | nil
----@return nil
 function ReloadAnim.setNoMagazineModel(action, handler)
     if not handler then
         return
@@ -579,7 +544,6 @@ end
 
 ---@param action  ISBaseTimedAction
 ---@param handler GunworksReloadAnimHandler | nil
----@return nil
 function ReloadAnim.resetWeaponModel(action, handler)
     if not handler or not action or not action.character then
         return

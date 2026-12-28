@@ -1,28 +1,13 @@
--- Gunworks reload-animation framework: mid-reload gun-part swaps (the gwSetPart marker).
+-- gwSetPart event: changes the part shown in a slot of the gun. The value is "<PartType>=<part item>", without
+-- the item to remove the part.
 --
--- One additive anim event, authored as a timeline marker on the reload clip. It sets which WeaponPart
--- shows at an attachment location (a PartType) on the gun:
---
---   gwSetPart  value = "<PartType>=<partFullType>"  -> attach/replace the part at that PartType
---              value = "<PartType>="                -> detach whatever occupies that PartType
---
--- Unlike gwPartToHand/gwPartToGun (Props.lua), which move a gun part into/out of the off-hand slot,
--- gwSetPart is gun-side only: it swaps the cosmetic part model shown at a location (a trapdoor breech
--- closed<->open, a hammer uncocked<->cocked). Purely cosmetic (attachVisualPart uses doChange=false),
--- and PartState.lua reconciles the steady state back after the reload.
---
--- Authority in MP mirrors reloadProp (Props.lua): a Lua animEvent fires only for the LOCAL reloading
--- client (LuaTimedActionNew.java), so on an MP client we ask the server to apply + relay to observers;
--- in singleplayer / on the server we apply directly.
+-- Animation events only run for the player who reloads, so the server sends the change to everyone.
 
----@class GunworksReloadAnim
 local ReloadAnim = require("WeaponSystems/Utils/ReloadAnim")
 require("WeaponSystems/ReloadAnim/Visuals")
 
 ReloadAnim.PART_SWAP_EVENT = "gwSetPart"
 
---- Split a gwSetPart value "PartType=fullType" into its parts. An empty fullType means "detach whatever
---- is at this location". Returns nil partType for a malformed value.
 ---@param value string | nil
 ---@nodiscard
 ---@return string | nil partType, string fullType
@@ -51,10 +36,7 @@ function ReloadAnim.isPartSwapEvent(event)
     return event == ReloadAnim.PART_SWAP_EVENT
 end
 
---- Validate a gwSetPart request. The value arrives from a client command, so the server must not
---- trust it blindly. A detach (empty fullType) is always safe. For an attach, the item must resolve to
---- a WeaponPart -- the swap is cosmetic (doChange=false) and PartState reconciles it away if it is
---- wrong, so a WeaponPart check is a sufficient bar without a full MountOn scan.
+--- The value comes from a client.
 ---@param gun      HandWeapon | nil
 ---@param partType string | nil
 ---@param fullType string | nil
@@ -73,14 +55,10 @@ function ReloadAnim.isAllowedPartValue(gun, partType, fullType)
     return part ~= nil and instanceof(part, "WeaponPart")
 end
 
---- Apply one gwSetPart marker authoritatively (singleplayer, or the server acting for a client). An
---- empty fullType detaches whatever is at `partType`; a non-empty one attaches it, and attachVisualPart
---- auto-detaches the part already sharing that PartType, so a replace is one call.
 ---@param character IsoGameCharacter | nil
 ---@param gun       HandWeapon | nil
 ---@param partType  string | nil
 ---@param fullType  string | nil
----@return nil
 function ReloadAnim.applyPartSwapEvent(character, gun, partType, fullType)
     if not character or not instanceof(gun, "HandWeapon") or not partType or partType == "" then
         return
@@ -104,13 +82,10 @@ function ReloadAnim.applyPartSwapEvent(character, gun, partType, fullType)
     syncHandWeaponFields(character, gun)
 end
 
---- Apply a relayed gwSetPart marker on an observer client. Gun-side only and no re-broadcast: the part
---- change reaches the observer's copy of the weapon, syncHandWeaponFields stays with the server.
 ---@param character IsoGameCharacter | nil
 ---@param gun       HandWeapon | nil
 ---@param partType  string | nil
 ---@param fullType  string | nil
----@return nil
 function ReloadAnim.applyRemotePartSwapEvent(character, gun, partType, fullType)
     if not character or not instanceof(gun, "HandWeapon") or not partType or partType == "" then
         return
@@ -131,8 +106,6 @@ function ReloadAnim.applyRemotePartSwapEvent(character, gun, partType, fullType)
     end
 end
 
---- Timed-action entry point: handle a gwSetPart marker fired by the reload clip. Additive -- returns
---- false for every other event so the normal dispatch continues.
 ---@param action    ISBaseTimedAction
 ---@param handler   GunworksReloadAnimHandler | nil
 ---@param event     string

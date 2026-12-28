@@ -1,8 +1,3 @@
--- Gunworks reload-animation framework: duration scaling + reload state variables.
--- Ported from AnimatedReloads' Timing; the per-gun selector now writes the custom
--- GunworksReloadAnim variable (handler.animId) instead of the engine WeaponReloadType.
-
----@class GunworksReloadAnim
 local ReloadAnim = require("WeaponSystems/Utils/ReloadAnim")
 
 ---@param action ISBaseTimedAction
@@ -47,8 +42,7 @@ function ReloadAnim.getActionDurationMs(action, seconds, fallbackMs)
     return math.max(0, math.floor((scaledSeconds * 1000) + 0.5))
 end
 
---- Save the owner's aim state once. The constructor argument with this same name carries
---- the value to the server, independently of the observer animation snapshot.
+--- Saved once, so it does not change if the player stops aiming.
 ---@param action ISBaseTimedAction
 ---@return boolean
 function ReloadAnim.captureReloadAiming(action)
@@ -58,11 +52,9 @@ function ReloadAnim.captureReloadAiming(action)
     return action.gunworksReloadAiming
 end
 
--- Stages whose aim variant follows the aim state captured when the load / unload starts.
 local RELOAD_AIM_STAGES = { load = true, unload = true, loadChamber = true, clip = true }
 
---- Choose the duration for the animation variant used by this action. Fields left
---- unset retain the profile's ordinary timing, then the caller's existing fallback.
+--- The seated and aiming durations go before the normal one.
 ---@param action  ISBaseTimedAction
 ---@param handler GunworksReloadAnimHandler
 ---@param stage   string
@@ -128,7 +120,6 @@ end
 
 ---@param action  ISInsertMagazine
 ---@param enabled boolean | nil
----@return nil
 function ReloadAnim.setShortRackAfterInsert(action, enabled)
     if not action then
         return
@@ -182,7 +173,6 @@ function ReloadAnim.handleShortRackStart(action, handler)
 end
 
 ---@param action ISRackFirearm
----@return nil
 function ReloadAnim.handleShortRackStop(action)
     if action and action.useShortRack then
         action.character:clearVariable("isRackingShort")
@@ -190,7 +180,6 @@ function ReloadAnim.handleShortRackStop(action)
 end
 
 ---@param action ISRackFirearm
----@return nil
 function ReloadAnim.handleShortRackPerform(action)
     if action and action.useShortRack then
         action.character:clearVariable("isRackingShort")
@@ -198,7 +187,6 @@ function ReloadAnim.handleShortRackPerform(action)
 end
 
 ---@param action ISBaseTimedAction
----@return nil
 function ReloadAnim.queueGunRackAfter(action)
     local rackAction = ISRackFirearm:new(action.character, action.gun)
     rackAction.useShortRack = true
@@ -206,7 +194,6 @@ function ReloadAnim.queueGunRackAfter(action)
 end
 
 ---@param action ISBaseTimedAction
----@return nil
 function ReloadAnim.setShortRackPending(action)
     if not action or not action.gun then
         return
