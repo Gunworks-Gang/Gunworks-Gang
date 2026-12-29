@@ -410,6 +410,43 @@ function CSelectAmmunition:invoke()
 end
 
 -------------------------------------------------
+-- CChamberRound
+-- Takes over the vanilla slice, which names the round the gun last used
+-------------------------------------------------
+local CChamberRound = BaseCommand:derive("CChamberRound")
+
+function CChamberRound:new(frm)
+    return BaseCommand.new(self, frm)
+end
+
+function CChamberRound:fillMenu(menu, weapon)
+    if not weapon:canChamberRound() or not Ammo.GetFamilyForItem(weapon) then return end
+    local ammoKey = Ammo.GetAutomaticReloadAmmoType(self.character, weapon)
+    if not ammoKey then return end
+
+    local currentName = getScriptManager():FindItem(weapon:getAmmoType():getItemKey()):getDisplayName()
+    local vanillaText = getText("IGUI_FirearmRadial_ChamberRound", currentName)
+    local text = getText("IGUI_FirearmRadial_ChamberRound", getScriptManager():FindItem(ammoKey):getDisplayName())
+    for i, slice in ipairs(menu.slices) do
+        if slice.text == vanillaText then
+            menu:setSliceText(i, text)
+            slice.command = { self.invoke, self }
+            return
+        end
+    end
+    menu:addSlice(text, getTexture("media/ui/FirearmRadial_BulletsIntoFirearm.png"), self.invoke, self)
+end
+
+function CChamberRound:invoke()
+    local weapon = self:getWeapon()
+    if not weapon or not weapon:canChamberRound() then return end
+    local ammoKey = Ammo.GetAutomaticReloadAmmoType(self.character, weapon)
+    if not ammoKey then return end
+    ISInventoryPaneContextMenu.transferBullets(self.character, ammoKey, 0, 1)
+    ISTimedActionQueue.add(ISChamberRound:new(self.character, weapon, ammoKey))
+end
+
+-------------------------------------------------
 -- CChangeFireMode
 -------------------------------------------------
 local CChangeFireMode = BaseCommand:derive("CChangeFireMode")
@@ -485,9 +522,10 @@ function ISFirearmRadialMenu:fillMenu()
 
     local weapon = self.character:getPrimaryHandItem()
     if not weapon or not instanceof(weapon, "HandWeapon") or not weapon:isRanged() then return end
-    if not hasGunworksFeature(weapon, self.character) then return end
 
     local menu = getPlayerRadialMenu(self.playerNum)
+    CChamberRound:new(self):fillMenu(menu, weapon)
+    if not hasGunworksFeature(weapon, self.character) then return end
 
     local commands = {
         CFoldStock:new(self), CDeployBipod:new(self), CToggleIntegratedBayonet:new(self), CRemoveBayonet:new(self),

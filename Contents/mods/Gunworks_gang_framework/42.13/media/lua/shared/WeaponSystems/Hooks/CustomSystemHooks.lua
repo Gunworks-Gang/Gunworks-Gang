@@ -4,6 +4,7 @@ require("TimedActions/ISUnloadBulletsFromMagazine")
 require("TimedActions/ISInsertMagazine")
 require("TimedActions/ISEjectMagazine")
 require("TimedActions/ISRackFirearm")
+require("TimedActions/ISChamberRound")
 
 local Magazine = require("WeaponSystems/Utils/Magazine")
 local SpeedLoader = require("WeaponSystems/Utils/SpeedLoader")
@@ -12,6 +13,8 @@ local Bayonet = require("WeaponSystems/Utils/Bayonet")
 local OrdnanceFactory = require("ExplosivesSystems/OrdnanceFactory")
 local RateOfFire = require("WeaponSystems/Utils/RateOfFire")
 local ReloadAnim = require("WeaponSystems/Utils/ReloadAnim")
+local Animations = require("WeaponSystems/Utils/Animations")
+local ReloadRules = require("WeaponSystems/ReloadAnim/Rules")
 
 if getActivatedMods():contains("HBVCEFb42") then
     require("SpentCasingPhysics/TimedActionsHooks")
@@ -611,7 +614,12 @@ function ISReloadWeaponAction:loadAmmo()
         self.character:clearVariable("isLoading")
         if not isServer() then
             if self.gun:haveChamber() and not self.gun:isRoundChambered() then
-                ISTimedActionQueue.addAfter(self, ISRackFirearm:new(self.character, self.gun))
+                if self.character:getPerkLevel(Perks.Reloading) >= 5 and self.gun:isRackAfterShoot()
+                    and self.gun:canChamberRound() and self.character:getInventory():containsWithModule(self.gun:getAmmoType():getItemKey()) then
+                    ISTimedActionQueue.addAfter(self, ISChamberRound:new(self.character, self.gun))
+                else
+                    ISTimedActionQueue.addAfter(self, ISRackFirearm:new(self.character, self.gun))
+                end
             end
             if self.gun:needToBeClosedOnceReload() then
                 self:setAnimVariable("isLoading", false)
@@ -695,6 +703,70 @@ function ISUnloadBulletsFromFirearm:animEvent(event, parameter)
 
     ISUnloadBulletsFromFirearm_animEvent(self, event, parameter)
 end
+
+-------------------------------------------------
+-- Chamber Round in Gun
+-------------------------------------------------
+local ISChamberRound_new = ISChamberRound.new
+function ISChamberRound:new(character, gun, ammoKey)
+    local o = ISChamberRound_new(self, character, gun)
+    if not ammoKey then
+        ammoKey = Ammo.GetAutomaticReloadAmmoType(character, gun)
+        if not ammoKey or not character:getInventory():containsWithModule(ammoKey) then
+            ammoKey = o.ammoKey
+        end
+    end
+    o.ammoKey = ammoKey
+    return o
+end
+
+local ISChamberRound_chamberRound = ISChamberRound.chamberRound
+function ISChamberRound:chamberRound()
+    if self.gun:isRoundChambered() then return end
+    if not self.character:getInventory():containsWithModule(self.ammoKey) then return end
+
+    ISChamberRound_chamberRound(self)
+    if not self.gun:isRoundChambered() then return end
+
+    local gunModData = self.gun:getModData()
+    gunModData.AmmoList = gunModData.AmmoList or {}
+    gunModData.AmmoList[#gunModData.AmmoList + 1] = self.ammoKey
+
+    if isServer() then
+        Animations.SetBoltStateServer(self.gun, false, "reload")
+        syncHandWeaponFields(self.character, self.gun)
+        Ammo.SyncAmmoListToClient(self.character, self.gun)
+    else
+        Animations.CallAnimate(self.character, self.gun, false, nil, "reload")
+    end
+end
+
+local ISChamberRound_perform = ISChamberRound.perform
+function ISChamberRound:perform()
+    ReloadRules.recordStroke(self.gun, "close")
+    ISChamberRound_perform(self)
+end
+
+local ISChamberRound_onKeyStartPressed = ISChamberRound.onKeyStartPressed
+Events.OnKeyStartPressed.Remove(ISChamberRound.onKeyStartPressed)
+ISChamberRound.onKeyStartPressed = function (key)
+    local player = getSpecificPlayer(0)
+    local gun = player and player:getPrimaryHandItem()
+    if not getCore():isKey(KeybindId.CHAMBER_ROUND, key) or not instanceof(gun, "HandWeapon")
+        or not Ammo.GetFamilyForItem(gun) then
+        return ISChamberRound_onKeyStartPressed(key)
+    end
+
+    local ammoKey = Ammo.GetAutomaticReloadAmmoType(player, gun)
+    if not ammoKey or not gun:canChamberRound() then return end
+
+    if player:getVariableBoolean("isLoading") then
+        ISTimedActionQueue.clear(player)
+    end
+    ISInventoryPaneContextMenu.transferBullets(player, ammoKey, 0, 1)
+    ISTimedActionQueue.add(ISChamberRound:new(player, gun, ammoKey))
+end
+Events.OnKeyStartPressed.Add(ISChamberRound.onKeyStartPressed)
 
 ------------------------------------------------
 -- Attack_Hook: set ammo type BEFORE original, then remove from AmmoList array and handle bayonet attack case

@@ -1002,3 +1002,31 @@ ISInventoryPaneContextMenu.onLoadBulletsIntoFirearmFromDiffAmmoType = function (
     Ammo.AmmoProfileSetter(weapon, itemKey)
     ISTimedActionQueue.add(ISReloadWeaponAction:new(playerObj, weapon))
 end
+
+local ISInventoryPaneContextMenu_onChamberRound = ISInventoryPaneContextMenu.onChamberRound
+ISInventoryPaneContextMenu.onChamberRound = function (playerObj, weapon)
+    local ammoKey = Ammo.GetFamilyForItem(weapon) and Ammo.GetAutomaticReloadAmmoType(playerObj, weapon)
+    if not ammoKey then
+        return ISInventoryPaneContextMenu_onChamberRound(playerObj, weapon)
+    end
+    ISInventoryPaneContextMenu.transferBullets(playerObj, ammoKey, 0, 1)
+    ISInventoryPaneContextMenu.equipWeapon(weapon, true, false, playerObj:getPlayerNum())
+    ISTimedActionQueue.add(ISChamberRound:new(playerObj, weapon, ammoKey))
+end
+
+local ISInventoryPaneContextMenu_doReloadMenuForWeapon = ISInventoryPaneContextMenu.doReloadMenuForWeapon
+ISInventoryPaneContextMenu.doReloadMenuForWeapon = function (playerObj, weapon, context)
+    ISInventoryPaneContextMenu_doReloadMenuForWeapon(playerObj, weapon, context)
+    if not weapon:getAmmoType() or not weapon:canChamberRound() or not Ammo.GetFamilyForItem(weapon) then return end
+
+    local currentName = getScriptManager():FindItem(weapon:getAmmoType():getItemKey()):getDisplayName()
+    context:removeOptionByName(getText("IGUI_FirearmRadial_ChamberRound", currentName))
+
+    local ammoKey = Ammo.GetAutomaticReloadAmmoType(playerObj, weapon)
+    if not ammoKey then return end
+    local bulletName = getScriptManager():FindItem(ammoKey):getDisplayName()
+    context:addOption(
+        getText("IGUI_FirearmRadial_ChamberRound", bulletName), playerObj, ISInventoryPaneContextMenu.onChamberRound,
+        weapon
+    )
+end
